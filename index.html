@@ -88,15 +88,17 @@ async function refreshAuth(){
 }
 async function ensureGuest(){
  try{
-  const {data:{user:existing},error:readError}=await sb.auth.getUser();
-  if(readError)throw readError;
-  let user=existing;
+  // getSession() safely returns null when a visitor has not signed in yet.
+  // getUser() throws AuthSessionMissingError in that normal first-visit state.
+  const {data:{session},error:sessionError}=await sb.auth.getSession();
+  if(sessionError)throw sessionError;
+  let user=session?.user||null;
   if(!user){
    const {data,error}=await sb.auth.signInAnonymously();
    if(error)throw error;
-   user=data?.user;
+   user=data?.user||data?.session?.user||null;
   }
-  if(!user)throw new Error('Guest session was not created. Please try again.');
+  if(!user)throw new Error('Supabase did not create a guest session. Check that Anonymous Sign-Ins are enabled in Supabase Auth settings.');
   currentUser=user;return true;
  }catch(error){
   currentUser=null;$('namePicker').hidden=false;$('predictionPanel').hidden=true;$('warning').hidden=false;
