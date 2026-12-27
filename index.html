@@ -139,7 +139,9 @@ $('confirmName').onclick=async()=>{
 $('save').onclick=async()=>{
  if(!currentUser){say('Please sign in first.',true);return}
  if(!activeContest||!games.length){say('No games are available for today yet.',true);return}
- const openGames=remainingGames();\n if(!openGames.length){say('All games have started. Predictions are closed for today.',true);return}\n if(openGames.some(g=>!picks[g.id])){say('Choose a winner for every available game.',true);return}
+ const openGames=remainingGames();
+ if(!openGames.length){say('All games have started. Predictions are closed for today.',true);return}
+ if(openGames.some(g=>!picks[g.id])){say('Choose a winner for every available game.',true);return}
  const player=$('player').value.trim();
  if(!player){say('Enter your top scorer pick.',true);return}
  $('save').disabled=true;$('save').textContent='Saving…';
@@ -161,7 +163,8 @@ async function loadLeaderboard(){
  if(podium)podium.innerHTML=slots.map((p,i)=>p?'<div class="podium-card '+(i===1?'first':i===0?'second':'third')+'"><span class="podium-place">'+labels[i]+'</span><strong>'+esc(p.name)+'</strong><b>'+p.points+' <small>PTS</small></b></div>':'').join('');
  $('boardNote').textContent=error?'Showing the latest saved standings while live scores reconnect.':'All participant standings · live points update when official scores are calculated.';
 }
-$('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);\nsb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
+$('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);
+sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
 const remembered=localStorage.getItem('bozeid-selected-name');if(remembered){chosenName=remembered;$('selectedName').textContent=remembered;$('nameMessage').textContent='Previously selected: '+remembered+' — confirm to continue.';}
 refreshAuth();loadLeaderboard();
 $('lang').onclick=()=>{ar=!ar;document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';$('lang').textContent=ar?'English':'العربية';$('eyebrow').textContent=ar?'مسابقة بوزيد الشهرية لتوقعات NBA':'BOZEID · MONTHLY NBA CONTEST';$('headline').innerHTML=ar?'توقعات NBA<br><span style="color:var(--red)">لكل شهر.</span>':'NBA PREDICTIONS<br><span style="color:var(--red)">FOR EVERY MONTH.</span>';$('intro').textContent=ar?'اختار الفائز في كل مباراة، وحدد هداف اليوم، واجمع النقاط في ترتيب الشهر.':'Make your picks for every NBA game, choose the top scorer of the day, and climb the monthly leaderboard.';$('boardTitle').textContent=ar?'ترتيب الشهر':'Monthly Leaderboard';$('gamesTitle').textContent=ar?'مباريات اليوم':'Today’s Games';$('rulesTitle').textContent=ar?'قواعد احتساب النقاط':'Scoring Rules';$('rules').innerHTML=ar?'<div class="rule"><b>توقعات المباريات</b><span>أكثر من 3 مباريات: توقعها كلها صح = 3 نقاط لو كنت الوحيد أو نقطتين لو فيه مشاركين معاك. لو مش كل التوقعات صح: نقطتين لأعلى عدد صحيح لو كنت وحدك، أو نقطة لو متعادل. 3 مباريات أو أقل: توقعها كلها صح = نقطة.</span></div><div class="rule"><b>هداف اليوم</b><span>أعلى لاعب تسجيلاً من الفرق الفائزة: نقطتان لو كان الأعلى منفرداً، ونقطة لو فيه تعادل.</span></div><div class="rule"><b>قاعدة تصفير اليوم</b><span>اختيار لاعب من فريق خاسر يصفر نقاط اليوم كلها، بما فيها توقعات المباريات.</span></div>':'<div class="rule"><b>Game predictions</b><span>More than 3 games: sweep = 3 points if unique, otherwise 2. Not a sweep: most correct alone = 2, tied most = 1. Three games or fewer: perfect picks = 1.</span></div><div class="rule"><b>Top scorer</b><span>Highest scorer from a winning team: unique = 2 points; tied = 1.</span></div><div class="rule"><b>Zero-point rule</b><span>A scorer from a losing team zeros your entire day, including game points.</span></div>'};
