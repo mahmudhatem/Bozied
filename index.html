@@ -25,7 +25,14 @@ const SUPABASE_KEY="sb_publishable_Qn5cSwyWL0E99-VXH4HYug_8hBDHjXo";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let picks={}, games=[], activeContest=null, activeDate=null, currentUser=null, ar=false, chosenName='';
 const $=id=>document.getElementById(id);
-function say(msg, bad=false){$('authMessage').textContent=msg;$('authMessage').style.color=bad?'#ff8992':'#9ba8bd'}
+function say(msg, bad=false){
+ let target=$('authMessage')||$('submitMessage')||$('nameMessage');
+ if(!target && $('predictionPanel')){
+  target=document.createElement('p');target.id='submitMessage';target.className='nameMessage';
+  $('predictionPanel').prepend(target);
+ }
+ if(target){target.textContent=msg;target.style.color=bad?'#ff8992':'#9ba8bd'}
+}
 async function submitRequestedName(name){
  if(!name)return;
  const {data,error}=await sb.rpc('request_participant_name',{p_name:name});
