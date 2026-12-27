@@ -92,7 +92,7 @@ $('save').onclick=async()=>{
 async function loadLeaderboard(){
  const {data,error}=await sb.from('daily_scores').select('user_id,total_points,profiles(display_name)').order('total_points',{ascending:false}).limit(100);
  if(error){$('boardNote').textContent='Live leaderboard is temporarily unavailable.';return}
- if(!data?.length){$('boardNote').textContent='Live leaderboard will populate after the first official scores are calculated.';$('leaderboard').innerHTML='<div class="empty">No official scores yet.</div>';return}
+ if(!data?.length){$('boardNote').textContent='Live leaderboard will populate after the first official scores are calculated.';$('boardCount').textContent='0 PLAYERS';$('leaderboard').innerHTML='<div class="empty">No official scores yet.</div>';if($('.podium'))$('.podium').innerHTML='<div class="empty" style="grid-column:1/-1">The podium will appear after the first official results.</div>';return}
  const sums={};data.forEach(x=>{const k=x.user_id;sums[k]=sums[k]||{name:x.profiles?.display_name||'Player',points:0};sums[k].points+=x.total_points||0});
  const rows=Object.values(sums).sort((a,b)=>b.points-a.points),max=rows[0]?.points||1;
  $('boardCount').textContent=rows.length+' PLAYERS';
