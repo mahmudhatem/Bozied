@@ -87,9 +87,22 @@ async function refreshAuth(){
  await loadData();
 }
 async function ensureGuest(){
- let {data:{user}}=await sb.auth.getUser();
- if(!user){const {data,error}=await sb.auth.signInAnonymously();if(error){$('nameMessage').textContent='Anonymous session is not enabled in Supabase yet. Enable Anonymous Sign-Ins in Authentication settings.';return}user=data.user}
- currentUser=user;
+ try{
+  const {data:{user:existing},error:readError}=await sb.auth.getUser();
+  if(readError)throw readError;
+  let user=existing;
+  if(!user){
+   const {data,error}=await sb.auth.signInAnonymously();
+   if(error)throw error;
+   user=data?.user;
+  }
+  if(!user)throw new Error('Guest session was not created. Please try again.');
+  currentUser=user;return true;
+ }catch(error){
+  currentUser=null;$('namePicker').hidden=false;$('predictionPanel').hidden=true;$('warning').hidden=false;
+  $('nameMessage').textContent='Could not start your participant session: '+(error.message||'Unknown error')+'.';
+  $('nameMessage').style.color='#ff8992';return false;
+ }
 }
 function selectName(name){chosenName=name;$('selectedName').textContent=name;$('newName').value='';document.querySelectorAll('.name-chip').forEach(x=>x.classList.toggle('selected',x.dataset.name===name))}
 $('nameSearch').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.name-chip').forEach(x=>x.hidden=!x.dataset.name.toLowerCase().includes(q))});
@@ -103,15 +116,25 @@ $('nameDrop').addEventListener('drop',e=>{e.preventDefault();selectName(e.dataTr
 $('newName').addEventListener('input',()=>{if($('newName').value.trim()){chosenName='';$('selectedName').textContent='New name: '+$('newName').value.trim();document.querySelectorAll('.name-chip').forEach(x=>x.classList.remove('selected'))}});
 $('confirmName').onclick=async()=>{
  const name=$('newName').value.trim()||chosenName;
- if(!name){$('nameMessage').textContent='Choose one of the 45 names or enter a new name.';return}
- $('confirmName').disabled=true;
- await ensureGuest();
- if(!currentUser){$('confirmName').disabled=false;return}
- const {data,error}=await sb.rpc('request_participant_name',{p_name:name});
- $('confirmName').disabled=false;
- if(error){$('nameMessage').textContent='Could not save this name: '+error.message+'. Please try again.';return}
- chosenName=name;localStorage.setItem('bozeid-selected-name',name);$('accountName').textContent=name;$('nameMessage').textContent='Welcome, '+name+'. Your participant name is selected.';
- await refreshAuth();
+ if(!name){$('nameMessage').textContent='Please select your name from the list or type a new name first.';$('nameMessage').style.color='#ff8992';return}
+ if(name.length<2||name.length>40){$('nameMessage').textContent='Name must be between 2 and 40 characters.';$('nameMessage').style.color='#ff8992';return}
+ const btn=$('confirmName');btn.disabled=true;btn.textContent='Connecting…';
+ $('nameMessage').textContent='Connecting your name…';$('nameMessage').style.color='#f6d88d';
+ const ready=await ensureGuest();
+ if(!ready){btn.disabled=false;btn.textContent='Continue with this name';return}
+ try{
+  const {data,error}=await sb.rpc('request_participant_name',{p_name:name});
+  if(error)throw error;
+  if(data!=='active')throw new Error('Name was not activated. Please try again.');
+  chosenName=name;localStorage.setItem('bozeid-selected-name',name);
+  $('accountName').textContent=name;$('namePicker').hidden=true;$('predictionPanel').hidden=false;$('warning').hidden=true;
+  $('nameMessage').textContent='';btn.disabled=false;btn.textContent='Continue with this name';
+  await loadData();await loadLeaderboard();
+ }catch(error){
+  $('namePicker').hidden=false;$('predictionPanel').hidden=true;$('warning').hidden=false;
+  $('nameMessage').textContent='Name could not be saved: '+(error.message||'Unknown error');
+  $('nameMessage').style.color='#ff8992';btn.disabled=false;btn.textContent='Continue with this name';
+ }
 };
 $('save').onclick=async()=>{
  if(!currentUser){say('Please sign in first.',true);return}
