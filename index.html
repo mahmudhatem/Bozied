@@ -21,7 +21,7 @@
 <footer class="footer">BOZEID NBA PREDICTIONS · Unofficial fan prediction game. Not affiliated with the NBA.</footer>
 </div>
 <script>
-const games=[
+const matchups=[
 {a:"Oklahoma City Thunder",b:"Houston Rockets",time:"10:30 PM"},
 {a:"Washington Wizards",b:"Cleveland Cavaliers",time:"1:00 AM · Dec 28"},
 {a:"Charlotte Hornets",b:"Miami Heat",time:"1:00 AM · Dec 28"},
@@ -39,10 +39,10 @@ const standings=[
 ["salemsantose",7],["mero",11],["Haytam ahya",4],["Alimodafer",5],["Yasser74",3],["Hossam420",4],["Bennacer",5],["Kola",9],["riyad",6],["Zeiad",6],["Onepeace",4],["Hamid",8],["awab",2],["mohamedhamza",2],["samymohamed",1],["kamal",3],["Bavly0z",3],["amrashraf",1],["waelhasa",1],["Jabal",1],["Hatemal",2],["Mohamedmostafa taha",1],["Ahmedelsheteri",4],["Sar abastami",1],["Salem",1],
 ["MohabMostafa",15],["BoMsl lam",17],["Blackwallet",15],["Bilal",18],["Hema",16],["Anasslackhkar",16],["Aliharras",17],["Hossammahgob",15],["serge",15],["Waelhasan",8],["Abduboulaich",10],["Aminejuv",10],["mohanadmashaly",4],["atef",11],["taherkherif",10],["abdou",10],["ahmedhassan",16],["KhalidAbdo",6],["OMards3wh",7],["Mohammedabdelhakam",7]
 ];
-let picks=games.map(()=>null),ar=false;
+let picks=matchups.map(()=>null),ar=false;
 const $=id=>document.getElementById(id);
 function renderGames(){
-$('games').innerHTML=games.map((g,i)=>'<div class="match"><div><div class="teams">'+g.a+' <span class="vs">VS</span> '+g.b+'</div><div class="vs">'+(ar?'المباراة '+(i+1)+' · توقيت القاهرة':'Game '+(i+1)+' · Cairo '+g.time)+'</div></div><div class="choices">'+[g.a,g.b].map(t=>'<button class="choice '+(picks[i]===t?'active':'')+'" data-i="'+i+'" data-t="'+t+'">'+t+'</button>').join('')+'</div></div>').join('');
+$('matchups').innerHTML=matchups.map((g,i)=>'<div class="match"><div><div class="teams">'+g.a+' <span class="vs">VS</span> '+g.b+'</div><div class="vs">'+(ar?'المباراة '+(i+1)+' · توقيت القاهرة':'Game '+(i+1)+' · Cairo '+g.time)+'</div></div><div class="choices">'+[g.a,g.b].map(t=>'<button class="choice '+(picks[i]===t?'active':'')+'" data-i="'+i+'" data-t="'+t+'">'+t+'</button>').join('')+'</div></div>').join('');
 document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{picks[+b.dataset.i]=b.dataset.t;renderGames()});
 }
 function renderLeaderboard(){
@@ -64,14 +64,14 @@ $('eyebrow').textContent=ar?'توقّع. نافس. اكسب.':'PREDICT. COMPETE.
 $('headline').innerHTML=ar?'سيطر على الليلة.<br><span style="color:var(--red)">توقّع النتيجة.</span>':'OWN THE NIGHT.<br><span style="color:var(--red)">CALL THE GAME.</span>';
 $('intro').textContent=ar?'اختار الفائز في كل مباراة، وحدد هداف اليوم، واجمع النقاط في ترتيب الشهر.':'Make your picks for every NBA game, choose the top scorer of the day, and climb the monthly leaderboard.';
 $('boardTitle').textContent=ar?'ترتيب الشهر':'Monthly Leaderboard';$('boardCount').textContent=ar?'45 مشارك':'45 PLAYERS';$('boardDesc').textContent=ar?'ترتيب تنازلي حسب النقاط':'Updated standings · highest score first';$('boardNote').textContent=ar?'النقاط الحالية محدثة من آخر صورة أرسلتها.':'Starting points updated from your latest leaderboard image.';
-$('gamesTitle').textContent=ar?'مباريات اليوم':'Today’s Games';$('gamesNote').textContent=ar?'جدول NBA الرسمي ليوم الأحد 27 ديسمبر 2026. التوقيت بتوقيت القاهرة، وبعض المباريات تبدأ بعد منتصف الليل.':'Official NBA schedule · Sunday, Dec 27, 2026 · Cairo time (UTC+2). Late games tip off after midnight.';
+$('gamesTitle').textContent=ar?'مباريات اليوم':'Today’s Games';$('gamesNote').textContent=ar?'جدول NBA الرسمي ليوم الأحد 27 ديسمبر 2026. التوقيت بتوقيت القاهرة، وبعض المباريات تبدأ بعد منتصف الليل.':'Official NBA schedule · Sunday, Dec 27, 2026 · Cairo time (UTC+2). Late matchups tip off after midnight.';
 $('playerTitle').textContent=ar?'اختيار هداف اليوم':'Top Scorer Pick';$('playerNote').textContent=ar?'اكتب اسم اللاعب الذي تتوقع أن يسجل أعلى عدد من النقاط، ويجب أن يكون من فريق فائز.':'Enter the player you expect to score the most points. The player must belong to a winning team.';
 $('nameLabel').textContent=ar?'اسم المشارك':'Your display name';$('playerLabel').textContent=ar?'اسم لاعب الهداف':'Top scorer player';$('participant').placeholder=ar?'اكتب اسمك':'Enter your name';$('player').placeholder=ar?'مثال: جايسون تايتوم':'e.g. Jayson Tatum';$('save').textContent=ar?'احفظ توقعاتي':'Save my picks';
 $('warning').textContent=ar?'نسخة تجريبية: التوقعات محفوظة على جهازك فقط. لم يتم ربط حسابات المشاركين أو قاعدة بيانات مشتركة بعد.':'Prototype only: picks are saved in this browser. Shared accounts and a server database are not connected yet.';
 $('rulesTitle').textContent=ar?'قواعد احتساب النقاط':'Scoring Rules';
 $('rules').innerHTML=ar?
 '<div class="rule"><b>توقعات المباريات</b><span>إذا كان عدد المباريات أكثر من 3: توقع كل المباريات صح = 3 نقاط لو كنت الوحيد، أو نقطتين لو فيه مشاركين معاك. لو مش كل التوقعات صح: نقطتين لأعلى عدد صحيح لو كنت وحدك، أو نقطة لو متعادل. لو 3 مباريات أو أقل: توقعها كلها صح = نقطة واحدة.</span></div><div class="rule"><b>هداف اليوم</b><span>اختيار أعلى لاعب تسجيلاً من الفرق الفائزة: نقطتان لو كان الأعلى منفرداً، ونقطة واحدة لو فيه تعادل بين لاعبين أو أكثر.</span></div><div class="rule"><b>قاعدة تصفير اليوم</b><span>لو اخترت لاعباً من فريق خاسر، رصيدك في اليوم كله يصبح صفراً، حتى نقاط توقعات المباريات الصحيحة.</span></div>':
-'<div class="rule"><b>Game predictions</b><span>More than 3 games: sweep = 3 points if unique, otherwise 2. If not a sweep: most correct alone = 2, tied most = 1. Three games or fewer: perfect picks = 1.</span></div><div class="rule"><b>Top scorer</b><span>Pick the highest scorer from a winning team: unique top scorer = 2 points; a tie among eligible top scorers = 1.</span></div><div class="rule"><b>Zero-point rule</b><span>If your chosen scorer belongs to a losing team, your entire day's score becomes ZERO, including game-pick points.</span></div>';
+'<div class="rule"><b>Game predictions</b><span>More than 3 matchups: sweep = 3 points if unique, otherwise 2. If not a sweep: most correct alone = 2, tied most = 1. Three matchups or fewer: perfect picks = 1.</span></div><div class="rule"><b>Top scorer</b><span>Pick the highest scorer from a winning team: unique top scorer = 2 points; a tie among eligible top scorers = 1.</span></div><div class="rule"><b>Zero-point rule</b><span>If your chosen scorer belongs to a losing team, your entire day's score becomes ZERO, including game-pick points.</span></div>';
 renderGames();
 };
 </script></body></html>
