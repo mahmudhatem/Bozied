@@ -67,8 +67,14 @@ async function loadData(){
  if(cErr){$('games').innerHTML='<div class="empty">Could not load contest: '+esc(cErr.message)+'</div>';return}
  activeContest=contests?.[0]||null;
  if(!activeContest){$('games').innerHTML='<div class="empty">The BOZEID contest is being prepared. The administrator has not opened a monthly contest yet.</div>';return}
- const today=cairoDate();activeDate=today;
- const {data:rows,error}=await sb.from('games').select('*').eq('contest_id',activeContest.id).eq('game_date',today).order('starts_at');
+ // NBA game_date follows the league schedule date, which can differ from Cairo's calendar date after midnight.
+ // Find the next scheduled game, then load its entire slate so the first game remains visible but locked.
+ const nowIso=new Date().toISOString();
+ const {data:nextGames,error:nextError}=await sb.from('games').select('game_date').eq('contest_id',activeContest.id).eq('status','scheduled').gt('starts_at',nowIso).order('starts_at',{ascending:true}).limit(1);
+ if(nextError){$('games').innerHTML='<div class="empty">Could not find upcoming games: '+esc(nextError.message)+'</div>';return}
+ if(!nextGames?.length){games=[];activeDate=null;renderGames();$('gamesNote').textContent='No upcoming games are available for predictions right now.';return}
+ activeDate=nextGames[0].game_date;
+ const {data:rows,error}=await sb.from('games').select('*').eq('contest_id',activeContest.id).eq('game_date',activeDate).order('starts_at');
  if(error){$('games').innerHTML='<div class="empty">Could not load games: '+esc(error.message)+'</div>';return}
  games=rows||[];renderGames();
  if(currentUser) await loadExistingPicks();
