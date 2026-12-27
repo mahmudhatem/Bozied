@@ -42,7 +42,7 @@ const standings=[
 let picks=matchups.map(()=>null),ar=false;
 const $=id=>document.getElementById(id);
 function renderGames(){
-$('matchups').innerHTML=matchups.map((g,i)=>'<div class="match"><div><div class="teams">'+g.a+' <span class="vs">VS</span> '+g.b+'</div><div class="vs">'+(ar?'المباراة '+(i+1)+' · توقيت القاهرة':'Game '+(i+1)+' · Cairo '+g.time)+'</div></div><div class="choices">'+[g.a,g.b].map(t=>'<button class="choice '+(picks[i]===t?'active':'')+'" data-i="'+i+'" data-t="'+t+'">'+t+'</button>').join('')+'</div></div>').join('');
+$('games').innerHTML=matchups.map((g,i)=>'<div class="match"><div><div class="teams">'+g.a+' <span class="vs">VS</span> '+g.b+'</div><div class="vs">'+(ar?'المباراة '+(i+1)+' · توقيت القاهرة':'Game '+(i+1)+' · Cairo '+g.time)+'</div></div><div class="choices">'+[g.a,g.b].map(t=>'<button class="choice '+(picks[i]===t?'active':'')+'" data-i="'+i+'" data-t="'+t+'">'+t+'</button>').join('')+'</div></div>').join('');
 document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{picks[+b.dataset.i]=b.dataset.t;renderGames()});
 }
 function renderLeaderboard(){
