@@ -97,6 +97,8 @@ async function loadLeaderboard(){
  const rows=Object.values(sums).sort((a,b)=>b.points-a.points),max=rows[0]?.points||1;
  $('boardCount').textContent=rows.length+' PLAYERS';
  $('leaderboard').innerHTML=rows.map((p,i)=>'<div class="rank-row '+(i===0?'leader-top':'')+'"><div class="rank-no">#'+(i+1)+'</div><div class="rank-name">'+esc(p.name)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(p.points/max*100)+'%"></div></div><div class="rank-points">'+p.points+' pts</div></div>').join('');
+ const top3=rows.slice(0,3), podium=$('.podium');
+ if(podium){const slots=[top3[1],top3[0],top3[2]],labels=['2ND PLACE','1ST PLACE','3RD PLACE'];podium.innerHTML=slots.map((p,i)=>p?'<div class="podium-card '+(i===1?'first':i===0?'second':'third')+'"><span class="podium-place">'+labels[i]+'</span><strong>'+esc(p.name)+'</strong><b>'+p.points+' <small>PTS</small></b></div>':'<div class="podium-card"><span class="podium-place">'+labels[i]+'</span><strong>—</strong><b>0 <small>PTS</small></b></div>').join('')}
  $('boardNote').textContent='Live standings from the BOZEID database.';
 }
 sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
