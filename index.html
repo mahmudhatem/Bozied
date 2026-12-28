@@ -136,7 +136,8 @@ document.querySelectorAll('.name-chip').forEach(b=>{
 $('nameDrop').addEventListener('dragover',e=>e.preventDefault());
 $('nameDrop').addEventListener('drop',e=>{e.preventDefault();selectName(e.dataTransfer.getData('text/plain'))});
 $('newName').addEventListener('input',()=>{if($('newName').value.trim()){chosenName='';$('selectedName').textContent='New name: '+$('newName').value.trim();document.querySelectorAll('.name-chip').forEach(x=>x.classList.remove('selected'))}});
-$('editName').onclick=()=>{ $('newName').value=chosenName; $('selectedName').textContent='Edit your display name'; $('namePicker').hidden=false; $('predictionPanel').hidden=true; $('warning').hidden=true; $('confirmName').textContent='Save name change / حفظ الاسم'; $('nameMessage').textContent='Your saved predictions will stay linked to your account.'; };\n$('confirmName').onclick=async()=>{
+$('editName').onclick=()=>{ $('newName').value=chosenName; $('selectedName').textContent='Edit your display name'; $('namePicker').hidden=false; $('predictionPanel').hidden=true; $('warning').hidden=true; $('confirmName').textContent='Save name change / حفظ الاسم'; $('nameMessage').textContent='Your saved predictions will stay linked to your account.'; };
+$('confirmName').onclick=async()=>{
  const name=$('newName').value.trim()||chosenName;
  if(!name){$('nameMessage').textContent='Please select your name from the list or type a new name first.';$('nameMessage').style.color='#ff8992';return}
  if(name.length<2||name.length>40){$('nameMessage').textContent='Name must be between 2 and 40 characters.';$('nameMessage').style.color='#ff8992';return}
