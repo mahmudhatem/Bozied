@@ -52,7 +52,7 @@ const NBA_LOGOS={
 "Atlanta Hawks":"atl","Boston Celtics":"bos","Brooklyn Nets":"bkn","Charlotte Hornets":"cha","Chicago Bulls":"chi","Cleveland Cavaliers":"cle","Dallas Mavericks":"dal","Denver Nuggets":"den","Detroit Pistons":"det","Golden State Warriors":"gs","Houston Rockets":"hou","Indiana Pacers":"ind","LA Clippers":"lac","Los Angeles Clippers":"lac","Los Angeles Lakers":"lal","Memphis Grizzlies":"mem","Miami Heat":"mia","Milwaukee Bucks":"mil","Minnesota Timberwolves":"min","New Orleans Pelicans":"no","New York Knicks":"ny","Oklahoma City Thunder":"okc","Orlando Magic":"orl","Philadelphia 76ers":"phi","Phoenix Suns":"phx","Portland Trail Blazers":"por","Sacramento Kings":"sac","San Antonio Spurs":"sa","Toronto Raptors":"tor","Utah Jazz":"utah","Washington Wizards":"wsh"
 };
 function logo(team){const code=NBA_LOGOS[team];return code?'<img class="team-logo" src="https://a.espncdn.com/i/teamlogos/nba/500/'+code+'.png" alt="" loading="lazy">':''}
-function remainingGames(){return games.slice(1).filter(g=>new Date(g.starts_at)>new Date()&&g.status==='scheduled')}
+function remainingGames(){return games.filter(g=>new Date(g.starts_at)>new Date()&&g.status==='scheduled')}
 function updateSubmitVisibility(){
  const open=remainingGames();
  const complete=open.length>0&&open.every(g=>!!picks[g.id])&&$('player').value.trim().length>0;
@@ -60,7 +60,7 @@ function updateSubmitVisibility(){
 }
 function renderGames(){
  if(!games.length){$('games').innerHTML='<div class="empty">No games available right now.</div>';updateSubmitVisibility();return}
- $('games').innerHTML=games.map((g,i)=>{const locked=i===0||new Date(g.starts_at)<=new Date()||g.status!=='scheduled';const time=new Date(g.starts_at).toLocaleString('en-US',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'});return '<div class="match '+(locked?'game-locked':'')+'"><div><div class="teams">'+logo(g.away_team)+esc(g.away_team)+' <span class="vs">VS</span> '+logo(g.home_team)+esc(g.home_team)+'</div><div class="vs">'+time+' · Cairo time · '+(i===0?'SKIP · FIRST GAME':locked?'STARTED':'OPEN')+'</div></div><div class="choices">'+[g.away_team,g.home_team].map(t=>'<button class="choice team-choice '+(picks[g.id]===t?'active':'')+'" data-id="'+g.id+'" data-team="'+esc(t)+'" '+(locked?'disabled aria-disabled="true"':'')+'>'+logo(t)+esc(t)+'</button>').join('')+'</div></div>'}).join('');
+ $('games').innerHTML=games.map((g,i)=>{const locked=new Date(g.starts_at)<=new Date()||g.status!=='scheduled';const time=new Date(g.starts_at).toLocaleString('en-US',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'});return '<div class="match '+(locked?'game-locked':'')+'"><div><div class="teams">'+logo(g.away_team)+esc(g.away_team)+' <span class="vs">VS</span> '+logo(g.home_team)+esc(g.home_team)+'</div><div class="vs">'+time+' · Cairo time · '+(locked?'STARTED':'OPEN')+'</div></div><div class="choices">'+[g.away_team,g.home_team].map(t=>'<button class="choice team-choice '+(picks[g.id]===t?'active':'')+'" data-id="'+g.id+'" data-team="'+esc(t)+'" '+(locked?'disabled aria-disabled="true"':'')+'>'+logo(t)+esc(t)+'</button>').join('')+'</div></div>'}).join('');
  document.querySelectorAll('#games .choice:not(:disabled)').forEach(b=>b.onclick=()=>{picks[b.dataset.id]=b.dataset.team;renderGames()});
  updateSubmitVisibility();
 }
@@ -211,11 +211,11 @@ async function loadYesterdayResults(){
  const rows=data||[];
  if(!rows.length){box.innerHTML='<div class="empty">No previous-day submissions found.</div>';return}
  const groups={};rows.forEach(r=>{const k=r.participant_name;if(!groups[k])groups[k]=[];groups[k].push(r)});
- const people=Object.entries(groups).map(([name,picks])=>({name,picks,correct:picks[0].correct_count||0,total:picks[0].pick_count||0,points:picks[0].game_points||0})).sort((a,b)=>b.points-a.points||b.correct-a.correct||a.name.localeCompare(b.name));
+ const people=Object.entries(groups).map(([name,picks])=>({name,picks,correct:picks[0].correct_count||0,total:picks[0].pick_count||0,gamePoints:picks[0].game_points||0,scorerPoints:picks[0].scorer_points||0,points:picks[0].total_points||0})).sort((a,b)=>b.points-a.points||b.correct-a.correct||a.name.localeCompare(b.name));
  $('yesterdayCount').textContent=people.length+' participants';
  box.innerHTML=people.map(p=>{
   const rowsHtml=p.picks.filter(x=>x.predicted_winner).map(x=>{const ok=x.predicted_winner===x.winner_team;return '<div class="submission-pick-row"><span>'+esc(x.away_team)+' vs '+esc(x.home_team)+'</span><strong class="'+(ok?'pick-correct':'pick-wrong')+'">'+(ok?'✓ ':'✕ ')+esc(x.predicted_winner)+'</strong></div>'}).join('');
-  return '<div class="submission-entry"><div class="submission-status-row"><div class="submission-status-name">'+esc(p.name)+'</div><span class="submission-status-state '+(p.points?'done':'wait')+'">'+p.correct+'/'+p.total+' صح</span></div><div class="submission-picks"><div class="yesterday-summary"><span>نقاط توقعات المباريات</span><b>'+p.points+' نقطة</b></div>'+rowsHtml+'<div class="submission-scorer">⭐ نجم اليوم: <strong>'+esc(p.picks.find(x=>x.top_scorer)?.top_scorer||'غير مسجل')+'</strong></div></div></div>';
+  return '<div class="submission-entry"><div class="submission-status-row"><div class="submission-status-name">'+esc(p.name)+'</div><span class="submission-status-state '+(p.points?'done':'wait')+'">'+p.correct+'/'+p.total+' صح</span></div><div class="submission-picks"><div class="yesterday-summary"><span>المباريات: '+p.gamePoints+' · الهداف: '+p.scorerPoints+'</span><b>الإجمالي: '+p.points+' نقطة</b></div>'+rowsHtml+'<div class="submission-scorer">⭐ نجم اليوم: <strong>'+esc(p.picks.find(x=>x.top_scorer)?.top_scorer||'غير مسجل')+'</strong></div></div></div>';
  }).join('');
 }
 async function loadLeaderboard(){
