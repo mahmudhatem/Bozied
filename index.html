@@ -21,7 +21,7 @@
 
 <section class="card" id="yesterdayResultsCard" style="margin-top:18px"><div class="section-head"><h2>توقعات مباراة الأمس · Yesterday’s Results</h2><span class="pill" id="yesterdayCount">Loading…</span></div><p class="section-sub">نتائج المباريات الرسمية، أفضل لاعب من الفرق الفائزة، ثم توقعات كل مشارك ونقاطه.</p><div class="yesterday-summary" style="margin:14px 0"><span>⭐ أفضل لاعب في اليوم</span><b id="yesterdayTopPlayer">Loading…</b></div><h3 style="margin:18px 0 8px">نتائج الماتشات · Game Results</h3><div id="yesterdayGamesList" class="submission-status-list"><div class="empty">Loading game results…</div></div><h3 style="margin:22px 0 8px">نتائج توقعات المشاركين · Participants</h3><div id="yesterdayResultsList" class="submission-status-list"><div class="empty">Loading yesterday’s results…</div></div></section>
 
-<section class="card" style="margin-top:18px"><h2 id="rulesTitle">Scoring Rules</h2><div class="rules" id="rules"><div class="rule"><b>Game predictions</b><span>More than 3 games: sweep = 3 points if unique, otherwise 2. If not a sweep, most correct alone = 2, tied most = 1. Three games or fewer: perfect picks = 1.</span></div><div class="rule"><b>Top scorer</b><span>Pick the highest scorer from a winning team: unique top scorer = 2 points; a tie among eligible top scorers = 1.</span></div><div class="rule"><b>Important zero-point rule</b><span>If your chosen scorer belongs to a losing team, your entire day's score becomes ZERO, including game-pick points.</span></div></div></section>
+<section class="card" style="margin-top:18px"><h2 id="rulesTitle">Scoring Rules</h2><div class="rules" id="rules"><div class="rule"><b>Game predictions</b><span>More than 3 games: sweep = 3 points if unique, otherwise 2. If not a sweep, most correct alone = 2, tied most = 1. Three games or fewer: perfect picks = 1.</span></div><div class="rule"><b>Top scorer</b><span>Pick the highest scorer from a winning team: unique top scorer = 2 points; a tie among eligible top scorers = 1.</span></div><div class="rule"><b>Important zero-point rule</b><span>If your chosen scorer belongs to a losing team, your entire day's score becomes ZERO, including game-pick points.</span></div><div class="rule"><b>Fourth rule — exception</b><span>If you have the highest number of correct game predictions, you keep your game points even if your selected player did not play or played for a losing team. You only lose the top-scorer points.</span></div></div></section>
 <footer class="footer">BOZIED NBA PREDICTIONS · Unofficial fan prediction game. Not affiliated with the NBA.</footer>
 </div>
 <script>const SUPABASE_URL="https://wbpthuxvpzxlojzlzvoa.supabase.co";
@@ -185,7 +185,7 @@ async function loadSubmissionStatus(){
  const statusResult=await sb.rpc('get_daily_submission_status');
  const detailsResult=await sb.rpc('get_daily_submission_details');
  if(statusResult.error){list.innerHTML='<div class="empty">Could not load submissions: '+esc(statusResult.error.message)+'</div>';$('submissionCount').textContent='Unavailable';return}
- const participants=(statusResult.data||[]).slice().sort((a,b)=>Number(!!b.submitted)-Number(!!a.submitted));
+ const participants=(statusResult.data||[]).slice().sort((a,b)=>{if(!!a.submitted!==!!b.submitted)return Number(!!b.submitted)-Number(!!a.submitted);if(a.submitted&&b.submitted)return new Date(b.submitted_at||0)-new Date(a.submitted_at||0);return String(a.participant_name||"").localeCompare(String(b.participant_name||""));});
  const submitted=participants.filter(p=>p.submitted);
  $('submissionCount').textContent=submitted.length+' / '+participants.length+' submitted';
  const detailsByName={};
@@ -197,7 +197,7 @@ async function loadSubmissionStatus(){
  list.innerHTML=participants.map(p=>{
   const key=String(p.participant_name||'').trim().toLowerCase();
   const picks=detailsByName[key]||[];
-  const time=p.submitted_at?new Intl.DateTimeFormat('en-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(p.submitted_at)):'';
+  const time=p.submitted_at?new Intl.DateTimeFormat(ar?'ar-EG':'en-EG',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(p.submitted_at)):'';
   let detail='';
   if(p.submitted){
    const gamesHtml=picks.filter(x=>x.predicted_winner).map(x=>'<div class="submission-pick-row"><span>'+esc(x.away_team)+' <span class="muted">vs</span> '+esc(x.home_team)+'</span><strong>اختياري: '+esc(x.predicted_winner)+'</strong></div>').join('');
