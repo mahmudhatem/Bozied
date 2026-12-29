@@ -98,8 +98,12 @@ async function loadExistingPicks(){
 async function refreshAuth(){
  const {data:{user}}=await sb.auth.getUser();currentUser=user;
  const savedName=localStorage.getItem('bozeid-selected-name');
- const hasChosenName=!!(savedName&&savedName.trim());
- if(hasChosenName)chosenName=savedName;
+ // One-time re-selection for Zeiad's existing account; prediction history and scores remain attached to the same user ID.
+ const forceZeiadReselect=currentUser?.id==='b814d02d-362c-4ef7-9cd0-cc79404b2a35' && localStorage.getItem('bozeid-zeiad-reselect-done')!=='yes';
+ if(forceZeiadReselect)localStorage.removeItem('bozeid-selected-name');
+ const activeSavedName=forceZeiadReselect?'':localStorage.getItem('bozeid-selected-name');
+ const hasChosenName=!!(activeSavedName&&activeSavedName.trim());
+ if(hasChosenName)chosenName=activeSavedName;
  $('namePicker').hidden=hasChosenName;
  $('predictionPanel').hidden=!hasChosenName;
  $('warning').hidden=hasChosenName;
@@ -150,6 +154,7 @@ $('confirmName').onclick=async()=>{
   if(error)throw error;
   if(data!=='active')throw new Error('Name was not activated. Please try again.');
   chosenName=name;localStorage.setItem('bozeid-selected-name',name);
+  if(currentUser?.id==='b814d02d-362c-4ef7-9cd0-cc79404b2a35')localStorage.setItem('bozeid-zeiad-reselect-done','yes');
   $('accountName').textContent=name;$('namePicker').hidden=true;$('predictionPanel').hidden=false;$('warning').hidden=true;
   $('nameMessage').textContent='';btn.disabled=false;btn.textContent='Continue with this name';
   await loadData();await loadLeaderboard();
