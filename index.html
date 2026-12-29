@@ -232,10 +232,13 @@ async function loadYesterdayResults(){
  }).join('');
 }
 async function loadLeaderboard(){
- const {data,error}=await sb.from('daily_scores').select('user_id,total_points,profiles(display_name)').order('total_points',{ascending:false}).limit(500);
+ const {data:contest}=await sb.from('contests').select('id').eq('status','open').limit(1).maybeSingle();
+ const {data,error}=contest?.id
+  ? await sb.from('daily_scores').select('user_id,total_points,profiles(display_name)').eq('contest_id',contest.id).order('game_date',{ascending:true}).limit(2000)
+  : {data:[],error:null};
  const live={};
  if(!error&&data?.length)data.forEach(x=>{const n=x.profiles?.display_name;if(n)live[n]=(live[n]||0)+(x.total_points||0)});
- const merged=STARTING_STANDINGS.map(p=>({name:p.name,points:Object.prototype.hasOwnProperty.call(live,p.name)?live[p.name]:p.points}));
+ const merged=STARTING_STANDINGS.map(p=>({name:p.name,points:p.points+(live[p.name]||0)}));
  Object.keys(live).forEach(name=>{if(!merged.some(p=>p.name===name))merged.push({name,points:live[name]})});
  merged.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
  const max=merged[0]?.points||1;$('boardCount').textContent=merged.length+' PLAYERS';
