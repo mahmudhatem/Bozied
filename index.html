@@ -243,8 +243,15 @@ async function loadLeaderboard(){
  merged.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
  const max=merged[0]?.points||1;$('boardCount').textContent=merged.length+' PLAYERS';
  $('leaderboard').innerHTML=merged.map((p,i)=>'<div class="rank-row '+(i===0?'leader-top':'')+'"><div class="rank-no">'+(i===0?'🏆':i===1?'🥈':i===2?'🥉':'#'+(i+1))+'</div><div class="rank-name">'+esc(p.name)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(p.points/max*100)+'%"></div></div><div class="rank-points">'+p.points+' pts</div></div>').join('')||'<div class="empty">No standings available yet.</div>';
- const top3=merged.slice(0,3),podium=$('.podium'),slots=[top3[1],top3[0],top3[2]],labels=['2ND PLACE','1ST PLACE','3RD PLACE'];
- if(podium)podium.innerHTML=slots.map((p,i)=>p?'<div class="podium-card '+(i===1?'first':i===0?'second':'third')+'"><span class="podium-place">'+labels[i]+'</span><strong>'+esc(p.name)+'</strong><b>'+p.points+' <small>PTS</small></b></div>':'').join('');
+ // Build the podium from the exact same sorted rows and point values used by the leaderboard.
+ const top3=merged.slice(0,3);
+ const podium=$('.podium');
+ const podiumLabels=['2ND PLACE','1ST PLACE','3RD PLACE'];
+ const podiumSlots=[{p:top3[1],cls:'second',label:podiumLabels[0]},{p:top3[0],cls:'first',label:podiumLabels[1]},{p:top3[2],cls:'third',label:podiumLabels[2]}];
+ if(podium){
+   podium.innerHTML=podiumSlots.map(({p,cls,label})=>p?'<div class="podium-card '+cls+'"><span class="podium-place">'+label+'</span><strong>'+esc(p.name)+'</strong><b>'+Number(p.points)+' <small>PTS</small></b></div>':'').join('');
+   podium.dataset.standingsVersion='shared-'+merged.length+'-'+top3.map(x=>x.name+':'+x.points).join('|');
+ }
  $('boardNote').textContent=error?'Showing the latest saved standings while live scores reconnect.':'All participant standings · live points update when official scores are calculated.';
 }
 $('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);
