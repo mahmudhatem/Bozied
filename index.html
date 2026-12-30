@@ -542,73 +542,11 @@ function renderSalary(){
  const box=$('salaryTable');if(!box)return;
  const q=($('salarySearch')?.value||'').toLowerCase(),conf=$('salaryConference')?.value||'all';
  const rows=NBA_PAYROLL.filter(x=>(conf==='all'||x[1]===conf)&&x[0].toLowerCase().includes(q));
- box.innerHTML='<table class="nba-table" style="min-width:950px"><thead><tr><th>TEAM</th><th>ACTIVE SALARY</th><th>TAX PAYROLL</th><th>EST. TAX BILL</th><th>TAX ROOM</th><th>1ST APRON ROOM</th><th>2ND APRON ROOM</th><th>STATUS</th></tr></thead><tbody>'+rows.map(x=>'<tr><td class="team-cell">'+esc(x[0])+'</td><td>
-
-// Privacy-friendly traffic counter: one anonymous browser ID, no IP or personal data.
-(async function trackWebsiteTraffic(){
- try{
-  let visitorId=localStorage.getItem('bozeid_visitor_id');
-  if(!visitorId){
-   visitorId=(crypto.randomUUID?crypto.randomUUID():('v'+Date.now().toString(36)+Math.random().toString(36).slice(2)));
-   localStorage.setItem('bozeid_visitor_id',visitorId);
-  }
-  await sb.from('website_traffic_events').insert({
-   visitor_id:visitorId,
-   page_path:location.pathname+(location.hash||'')
-  });
- }catch(e){console.debug('Traffic tracking unavailable:',e)}
-})();
-</script></body></html>+x[2]+'M</td><td>
-
-// Privacy-friendly traffic counter: one anonymous browser ID, no IP or personal data.
-(async function trackWebsiteTraffic(){
- try{
-  let visitorId=localStorage.getItem('bozeid_visitor_id');
-  if(!visitorId){
-   visitorId=(crypto.randomUUID?crypto.randomUUID():('v'+Date.now().toString(36)+Math.random().toString(36).slice(2)));
-   localStorage.setItem('bozeid_visitor_id',visitorId);
-  }
-  await sb.from('website_traffic_events').insert({
-   visitor_id:visitorId,
-   page_path:location.pathname+(location.hash||'')
-  });
- }catch(e){console.debug('Traffic tracking unavailable:',e)}
-})();
-</script></body></html>+x[3]+'M</td><td>'+(x[4]==='—'?'—':'
-
-// Privacy-friendly traffic counter: one anonymous browser ID, no IP or personal data.
-(async function trackWebsiteTraffic(){
- try{
-  let visitorId=localStorage.getItem('bozeid_visitor_id');
-  if(!visitorId){
-   visitorId=(crypto.randomUUID?crypto.randomUUID():('v'+Date.now().toString(36)+Math.random().toString(36).slice(2)));
-   localStorage.setItem('bozeid_visitor_id',visitorId);
-  }
-  await sb.from('website_traffic_events').insert({
-   visitor_id:visitorId,
-   page_path:location.pathname+(location.hash||'')
-  });
- }catch(e){console.debug('Traffic tracking unavailable:',e)}
-})();
-</script></body></html>+x[4]+'M')+'</td><td class="'+(x[5].startsWith('-')?'pick-wrong':'pick-correct')+'">'+(x[5].startsWith('-')?'-':' +')+'
-
-// Privacy-friendly traffic counter: one anonymous browser ID, no IP or personal data.
-(async function trackWebsiteTraffic(){
- try{
-  let visitorId=localStorage.getItem('bozeid_visitor_id');
-  if(!visitorId){
-   visitorId=(crypto.randomUUID?crypto.randomUUID():('v'+Date.now().toString(36)+Math.random().toString(36).slice(2)));
-   localStorage.setItem('bozeid_visitor_id',visitorId);
-  }
-  await sb.from('website_traffic_events').insert({
-   visitor_id:visitorId,
-   page_path:location.pathname+(location.hash||'')
-  });
- }catch(e){console.debug('Traffic tracking unavailable:',e)}
-})();
-</script></body></html>+x[5].replace(/[+-]/g,'')+'M</td><td class="'+(x[6].startsWith('-')?'pick-wrong':'pick-correct')+'">'+x[6]+'M</td><td class="'+(x[7].startsWith('-')?'pick-wrong':'pick-correct')+'">'+x[7]+'M</td><td>'+esc(x[8])+'</td></tr>').join('')+'</tbody></table>';
+ box.innerHTML='<table class="nba-table" style="min-width:950px"><thead><tr><th>TEAM</th><th>ACTIVE SALARY</th><th>TAX PAYROLL</th><th>EST. TAX BILL</th><th>TAX ROOM</th><th>1ST APRON ROOM</th><th>2ND APRON ROOM</th><th>STATUS</th></tr></thead><tbody>'+rows.map(x=>'<tr><td class="team-cell">'+esc(x[0])+'</td><td>$'+x[2]+'M</td><td>$'+x[3]+'M</td><td>'+(x[4]==='—'?'—':'$'+x[4]+'M')+'</td><td class="'+(x[5].startsWith('-')?'pick-wrong':'pick-correct')+'">'+x[5]+'M</td><td class="'+(x[6].startsWith('-')?'pick-wrong':'pick-correct')+'">'+x[6]+'M</td><td class="'+(x[7].startsWith('-')?'pick-wrong':'pick-correct')+'">'+x[7]+'M</td><td>'+esc(x[8])+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<div class="empty">No matching teams.</div>');
 }
-$('salarySearch')?.addEventListener('input',renderSalary);$('salaryConference')?.addEventListener('change',renderSalary);$('refreshSalary')?.addEventListener('click',renderSalary);
+$('salarySearch')?.addEventListener('input',renderSalary);
+$('salaryConference')?.addEventListener('change',renderSalary);
+$('refreshSalary')?.addEventListener('click',renderSalary);
 
 initSportsTabs();
 
