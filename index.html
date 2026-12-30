@@ -184,7 +184,7 @@ $('newName').addEventListener('input',()=>{if($('newName').value.trim()){chosenN
 $('editName').onclick=()=>{ $('newName').value=chosenName; $('selectedName').textContent='Edit your display name'; $('namePicker').hidden=false; $('predictionPanel').hidden=true; $('warning').hidden=true; $('confirmName').textContent='Save name change / حفظ الاسم'; $('nameMessage').textContent='Your saved predictions will stay linked to your account.'; };
 function updateVerificationStatus(){
  const status=$('verifyStatus'),button=$('showVerifyForm'),form=$('verifyForm');
- const isBozeidAccount=String(chosenName||'').trim().toLowerCase()==='bozied';
+ const isBozeidAccount=currentUser?.id==='28b433ca-df2b-4af2-bcf6-7bd0143068c2';
  const verifyPanel=document.querySelector('.account-verify');
  if(verifyPanel)verifyPanel.hidden=!isBozeidAccount;
  if(!isBozeidAccount)return;
