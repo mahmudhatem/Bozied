@@ -218,7 +218,7 @@ $('save').onclick=async()=>{
   await loadSubmissionStatus();
  }
 };
-const STARTING_STANDINGS=[{"name":"Bilal","points":19},{"name":"HONOR90-e3s","points":1},{"name":"grinding9252","points":0},{"name":"Aliharras","points":18},{"name":"BoMsl lam","points":17},{"name":"ahmedhassan","points":16},{"name":"Anasslackhkar","points":16},{"name":"Hema","points":16},{"name":"Blackwallet","points":15},{"name":"Hossammahgob","points":17},{"name":"MohabMostafa","points":15},{"name":"serge","points":15},{"name":"atef","points":11},{"name":"mero","points":11},{"name":"abdou","points":10},{"name":"Abduboulaich","points":10},{"name":"Aminejuv","points":10},{"name":"taherkherif","points":10},{"name":"Kola","points":9},{"name":"Hamid","points":8},{"name":"Waelhasan","points":8},{"name":"Mohammedabdelhakam","points":10},{"name":"OMards3wh","points":7},{"name":"salemsantose","points":7},{"name":"KhalidAbdo","points":6},{"name":"Riyad 30","points":6},{"name":"Zeiad","points":6},{"name":"Alimodafer","points":5},{"name":"Bennacer","points":6},{"name":"Ahmedelsheteri","points":4},{"name":"Haytam ahya","points":4},{"name":"Hossam420","points":4},{"name":"mohanadmashaly","points":4},{"name":"Onepeace","points":4},{"name":"Bavly0z","points":3},{"name":"kamal","points":3},{"name":"Yasser74","points":3},{"name":"awab","points":2},{"name":"Hatemal","points":2},{"name":"mohamedhamza","points":2},{"name":"amrashraf","points":1},{"name":"Jabal","points":1},{"name":"Mohamedmostafa taha","points":1},{"name":"Salem","points":1},{"name":"samymohamed","points":1},{"name":"Sar abastami","points":1},{"name":"waelhasa","points":1},{"name":"Azarou","points":2},{"name":"Mohamed 30","points":1},{"name":"Mohamed Ali","points":1}];
+const STARTING_STANDINGS=[{"name":"Bilal","points":18},{"name":"HONOR90-e3s","points":1},{"name":"grinding9252","points":0},{"name":"Aliharras","points":18},{"name":"BoMsl lam","points":17},{"name":"ahmedhassan","points":16},{"name":"Anasslackhkar","points":16},{"name":"Hema","points":16},{"name":"Blackwallet","points":15},{"name":"Hossammahgob","points":17},{"name":"MohabMostafa","points":15},{"name":"serge","points":15},{"name":"atef","points":11},{"name":"mero","points":11},{"name":"abdou","points":10},{"name":"Abduboulaich","points":10},{"name":"Aminejuv","points":10},{"name":"taherkherif","points":10},{"name":"Kola","points":9},{"name":"Hamid","points":8},{"name":"Waelhasan","points":8},{"name":"Mohammedabdelhakam","points":10},{"name":"OMards3wh","points":7},{"name":"salemsantose","points":7},{"name":"KhalidAbdo","points":6},{"name":"Riyad 30","points":6},{"name":"Zeiad","points":6},{"name":"Alimodafer","points":5},{"name":"Bennacer","points":6},{"name":"Ahmedelsheteri","points":4},{"name":"Haytam ahya","points":4},{"name":"Hossam420","points":4},{"name":"mohanadmashaly","points":4},{"name":"Onepeace","points":4},{"name":"Bavly0z","points":3},{"name":"kamal","points":3},{"name":"Yasser74","points":3},{"name":"awab","points":2},{"name":"Hatemal","points":2},{"name":"mohamedhamza","points":2},{"name":"amrashraf","points":1},{"name":"Jabal","points":1},{"name":"Mohamedmostafa taha","points":1},{"name":"Salem","points":1},{"name":"samymohamed","points":1},{"name":"Sar abastami","points":1},{"name":"waelhasa","points":1},{"name":"Azarou","points":2},{"name":"Mohamed 30","points":1},{"name":"Mohamed Ali","points":1}];
 async function loadSubmissionStatus(){
  const list=$('submissionStatusList');if(!list)return;
  const statusResult=await sb.rpc('get_daily_submission_status');
@@ -272,46 +272,26 @@ async function loadYesterdayResults(){
 }
 async function loadLeaderboard(){
  const {data:contest,error:contestError}=await sb.from('contests').select('id').eq('status','open').limit(1).maybeSingle();
- const contestId=contest?.id;
- const [profilesResult,predictionsResult,scoresResult]=await Promise.all([
-  sb.from('profiles').select('id,display_name').limit(5000),
-  contestId?sb.from('predictions').select('user_id').eq('contest_id',contestId).limit(10000):Promise.resolve({data:[],error:null}),
-  contestId?sb.from('daily_scores').select('user_id,total_points,game_date').eq('contest_id',contestId).limit(10000):Promise.resolve({data:[],error:null})
- ]);
- const loadError=contestError||profilesResult.error||predictionsResult.error||scoresResult.error;
- const liveById={};
- const baselineNames=new Set(STARTING_STANDINGS.map(p=>String(p.name).trim().toLowerCase()));
- (scoresResult.data||[]).forEach(x=>{
-  const profile=(profilesResult.data||[]).find(p=>p.id===x.user_id);
-  const isLegacyBaseline=profile&&baselineNames.has(String(profile.display_name||'').trim().toLowerCase());
-  // The saved 50-player baseline already includes results through Dec 28.
-  // Only add newer daily scores to those names; for profiles outside the baseline, keep all recorded live points.
-  if(isLegacyBaseline&&String(x.game_date||'')<='2026-12-28')return;
-  liveById[x.user_id]=(liveById[x.user_id]||0)+(Number(x.total_points)||0);
- });
- const activeIds=new Set([...(predictionsResult.data||[]).map(x=>x.user_id),...(scoresResult.data||[]).map(x=>x.user_id)]);
- const merged=STARTING_STANDINGS.map(p=>({name:p.name,points:Number(p.points)||0}));
- const addOrMerge=(name,points=0)=>{
-  if(!name)return;
-  const existing=merged.find(p=>p.name.toLowerCase()===String(name).trim().toLowerCase());
-  if(existing){existing.points+=Number(points)||0;return}
-  merged.push({name:String(name).trim(),points:Number(points)||0});
- };
- (profilesResult.data||[]).forEach(p=>addOrMerge(p.display_name,liveById[p.id]||0));
- // Include score rows whose profile relation is temporarily unavailable only when a matching profile was loaded.
+ const {data,error}=contest?.id
+  ? await sb.from('daily_scores').select('user_id,total_points,game_date,profiles(display_name)').eq('contest_id',contest.id).limit(5000)
+  : {data:[],error:contestError};
+ const live={};
+ if(!error&&data?.length)data.forEach(x=>{const n=x.profiles?.display_name;if(n)live[n]=(live[n]||0)+(x.total_points||0)});
+ const merged=STARTING_STANDINGS.map(p=>({name:p.name,points:p.points+(live[p.name]||0)}));
+ Object.keys(live).forEach(name=>{if(!merged.some(p=>p.name===name))merged.push({name,points:live[name]})});
  merged.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
- const max=merged[0]?.points||1;
- $('boardCount').textContent=merged.length+' PLAYERS';
+ const max=merged[0]?.points||1;$('boardCount').textContent=merged.length+' PLAYERS';
  $('leaderboard').innerHTML=merged.map((p,i)=>'<div class="rank-row '+(i===0?'leader-top':'')+'"><div class="rank-no">'+(i===0?'🏆':i===1?'🥈':i===2?'🥉':'#'+(i+1))+'</div><div class="rank-name">'+esc(p.name)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(p.points/max*100)+'%"></div></div><div class="rank-points">'+p.points+' pts</div></div>').join('')||'<div class="empty">No standings available yet.</div>';
+ // Build the podium from the exact same sorted rows and point values used by the leaderboard.
  const top3=merged.slice(0,3);
  const podium=document.querySelector('.podium');
  const podiumLabels=['2ND PLACE','1ST PLACE','3RD PLACE'];
  const podiumSlots=[{p:top3[1],cls:'second',label:podiumLabels[0]},{p:top3[0],cls:'first',label:podiumLabels[1]},{p:top3[2],cls:'third',label:podiumLabels[2]}];
  if(podium){
-  podium.innerHTML=podiumSlots.map(({p,cls,label})=>p?'<div class="podium-card '+cls+'"><span class="podium-place">'+label+'</span><strong>'+esc(p.name)+'</strong><b>'+Number(p.points)+' <small>PTS</small></b></div>':'').join('');
-  podium.dataset.standingsVersion='shared-'+merged.length+'-'+top3.map(x=>x.name+':'+x.points).join('|');
+   podium.innerHTML=podiumSlots.map(({p,cls,label})=>p?'<div class="podium-card '+cls+'"><span class="podium-place">'+label+'</span><strong>'+esc(p.name)+'</strong><b>'+Number(p.points)+' <small>PTS</small></b></div>':'').join('');
+   podium.dataset.standingsVersion='shared-'+merged.length+'-'+top3.map(x=>x.name+':'+x.points).join('|');
  }
- $('boardNote').textContent=loadError?'Some live participant data could not be loaded; showing available saved standings.':'All registered profiles and historical participants are included · live points update when official scores are calculated.';
+ $('boardNote').textContent=error?'Showing the latest saved standings while live scores reconnect.':'All participant standings · live points update when official scores are calculated.';
 }
 $('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);
 sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
