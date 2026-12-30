@@ -289,7 +289,7 @@ async function loadLeaderboard(){
   if(existing){existing.points+=Number(points)||0;return}
   merged.push({name:String(name).trim(),points:Number(points)||0});
  };
- (profilesResult.data||[]).forEach(p=>{if(activeIds.has(p.id))addOrMerge(p.display_name,liveById[p.id]||0)});
+ (profilesResult.data||[]).forEach(p=>addOrMerge(p.display_name,liveById[p.id]||0));
  // Include score rows whose profile relation is temporarily unavailable only when a matching profile was loaded.
  merged.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
  const max=merged[0]?.points||1;
@@ -303,7 +303,7 @@ async function loadLeaderboard(){
   podium.innerHTML=podiumSlots.map(({p,cls,label})=>p?'<div class="podium-card '+cls+'"><span class="podium-place">'+label+'</span><strong>'+esc(p.name)+'</strong><b>'+Number(p.points)+' <small>PTS</small></b></div>':'').join('');
   podium.dataset.standingsVersion='shared-'+merged.length+'-'+top3.map(x=>x.name+':'+x.points).join('|');
  }
- $('boardNote').textContent=loadError?'Some live participant data could not be loaded; showing available saved standings.':'All historical participants and everyone who submitted predictions are included · live points update when official scores are calculated.';
+ $('boardNote').textContent=loadError?'Some live participant data could not be loaded; showing available saved standings.':'All registered profiles and historical participants are included · live points update when official scores are calculated.';
 }
 $('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);
 sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
