@@ -140,8 +140,13 @@ async function refreshAuth(){
  const forceZeiadReselect=currentUser?.id==='b814d02d-362c-4ef7-9cd0-cc79404b2a35' && localStorage.getItem('bozeid-zeiad-reselect-done')!=='yes';
  if(forceZeiadReselect)localStorage.removeItem('bozeid-selected-name');
  const activeSavedName=forceZeiadReselect?'':localStorage.getItem('bozeid-selected-name');
- const hasChosenName=!!(activeSavedName&&activeSavedName.trim());
+ // A saved display name alone is not an authenticated participant session.
+ // On a new device or cleared session, require the participant to choose the name again
+ // so ensureGuest() can create a guest session and request_participant_name() can link it.
+ const hasChosenName=!!(user&&activeSavedName&&activeSavedName.trim());
+ if(!user)localStorage.removeItem('bozeid-selected-name');
  if(hasChosenName)chosenName=activeSavedName;
+ else chosenName='';
  $('namePicker').hidden=hasChosenName;
  $('predictionPanel').hidden=!hasChosenName;
  $('warning').hidden=hasChosenName;
