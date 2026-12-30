@@ -306,22 +306,41 @@ function teamClass(rank){return rank<=5?'hard-row':rank<=10?'medium-row':'easy-r
 function difficultyLabel(rank){return rank<=5?'HARD':rank<=10?'MEDIUM':'EASIER'}
 function statValue(entry,names){const s=entry.stats||[];const x=s.find(v=>names.includes(v.name)||names.includes(v.abbreviation));return x?.value??x?.displayValue??'—'}
 function flattenStandings(node,out=[]){if(!node)return out;if(Array.isArray(node)){node.forEach(x=>flattenStandings(x,out));return out}if(node.team&&node.stats){out.push(node);return out}if(node.entries)flattenStandings(node.entries,out);if(node.children)flattenStandings(node.children,out);if(node.standings)flattenStandings(node.standings,out);return out}
+function collectEspnStandings(node,out=[]){
+ if(!node)return out;
+ if(Array.isArray(node)){node.forEach(x=>collectEspnStandings(x,out));return out}
+ if(node.team&&(node.stats||node.records)){out.push(node);return out}
+ if(node.entries)collectEspnStandings(node.entries,out);
+ if(node.children)collectEspnStandings(node.children,out);
+ if(node.standings)collectEspnStandings(node.standings,out);
+ if(node.groups)collectEspnStandings(node.groups,out);
+ return out;
+}
 async function loadNBAStandings(){
  const a=$('eastStandings'),b=$('westStandings');if(!a||!b)return;
+ a.innerHTML=b.innerHTML='<div class="empty">Loading official NBA standings…</div>';
  try{
-  const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/standings?region=us&lang=en');
-  if(!res.ok)throw new Error('Standings feed unavailable ('+res.status+')');
-  const json=await res.json();const groups=json.children||json.groups||[];
+  // ESPN's standings feed is under /apis/v2/; /apis/site/v2/ returns only a stub.
+  const res=await fetch('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings?region=us&lang=en');
+  if(!res.ok)throw new Error('ESPN standings feed unavailable ('+res.status+')');
+  const json=await res.json();
+  const groups=json.children||json.groups||[];
   const eastNode=groups.find(x=>/east/i.test(x.name||x.abbreviation||''))||groups[0];
   const westNode=groups.find(x=>/west/i.test(x.name||x.abbreviation||''))||groups[1];
-  const parse=node=>flattenStandings(node,[]).map(e=>({name:e.team.displayName||e.team.name,abbreviation:e.team.abbreviation,wins:Number(statValue(e,['wins','W'])),losses:Number(statValue(e,['losses','L'])),pct:Number(statValue(e,['winPercent','PCT','winPct']))})).sort((x,y)=>y.pct-x.pct||y.wins-x.wins);
+  const parse=node=>collectEspnStandings(node,[]).map(e=>{
+   const stats=e.stats||[];
+   const get=(names)=>{const z=stats.find(v=>names.includes(v.name)||names.includes(v.abbreviation)||names.includes(v.displayName));return z?.value??z?.displayValue??0};
+   const team=e.team||{};
+   return {name:team.displayName||team.name||team.abbreviation,abbreviation:team.abbreviation,wins:Number(get(['wins','W'])),losses:Number(get(['losses','L'])),pct:Number(get(['winPercent','PCT','winPct']))};
+  }).filter(t=>t.name).sort((x,y)=>y.pct-x.pct||y.wins-x.wins||x.name.localeCompare(y.name));
   nbaStandingsCache.east=parse(eastNode);nbaStandingsCache.west=parse(westNode);
-  if(!nbaStandingsCache.east.length||!nbaStandingsCache.west.length)throw new Error('Standings data format changed');
-  nbaStandingsCache.byTeam={};[...nbaStandingsCache.east,...nbaStandingsCache.west].forEach((t,i)=>{const conf=i<nbaStandingsCache.east.length?'east':'west';const rank=(conf==='east'?nbaStandingsCache.east:nbaStandingsCache.west).findIndex(x=>x.name===t.name)+1;nbaStandingsCache.byTeam[t.name.toLowerCase()]={...t,rank,conference:conf}});
-  const render=(arr)=>'<table class="nba-table"><thead><tr><th>#</th><th>TEAM</th><th>W</th><th>L</th><th>WIN%</th></tr></thead><tbody>'+arr.map((t,i)=>'<tr class="'+teamClass(i+1)+'"><td>'+(i+1)+'</td><td class="team-cell">'+esc(t.name)+'</td><td>'+t.wins+'</td><td>'+t.losses+'</td><td>'+((t.pct*100).toFixed(1))+'%</td></tr>').join('')+'</tbody></table>';
+  if(nbaStandingsCache.east.length<10||nbaStandingsCache.west.length<10)throw new Error('ESPN returned incomplete conference standings.');
+  nbaStandingsCache.byTeam={};
+  [['east',nbaStandingsCache.east],['west',nbaStandingsCache.west]].forEach(([conf,arr])=>arr.forEach((t,i)=>{nbaStandingsCache.byTeam[t.name.toLowerCase()]={...t,rank:i+1,conference:conf};if(t.abbreviation)nbaStandingsCache.byTeam[t.abbreviation.toLowerCase()]={...t,rank:i+1,conference:conf}}));
+  const render=arr=>'<table class="nba-table"><thead><tr><th>#</th><th>TEAM</th><th>W</th><th>L</th><th>WIN%</th></tr></thead><tbody>'+arr.map((t,i)=>'<tr class="'+teamClass(i+1)+'"><td>'+(i+1)+'</td><td class="team-cell">'+esc(t.name)+'</td><td>'+t.wins+'</td><td>'+t.losses+'</td><td>'+(t.pct<=1?(t.pct*100).toFixed(1):t.pct.toFixed(1))+'%</td></tr>').join('')+'</tbody></table>';
   a.innerHTML=render(nbaStandingsCache.east);b.innerHTML=render(nbaStandingsCache.west);
-  $('standingsUpdated').textContent='Updated '+new Date().toLocaleString()+' · Colors show conference position.';
- }catch(e){a.innerHTML=b.innerHTML='<div class="empty">'+esc(e.message)+' · Try refresh.</div>'}
+  $('standingsUpdated').textContent='ESPN official standings feed · Updated '+new Date().toLocaleString();
+ }catch(e){a.innerHTML=b.innerHTML='<div class="empty">'+esc(e.message)+' · Press Refresh to try again.</div>'}
 }
 function findOpponentRank(name){const key=String(name||'').toLowerCase();let found=nbaStandingsCache.byTeam[key];if(found)return found;const alias=key.replace('los angeles clippers','la clippers').replace('new orleans pelicans','new orleans pelicans');return nbaStandingsCache.byTeam[alias]||null}
 async function loadTeamSchedule(){
