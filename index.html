@@ -272,26 +272,43 @@ async function loadYesterdayResults(){
 }
 async function loadLeaderboard(){
  const {data:contest,error:contestError}=await sb.from('contests').select('id').eq('status','open').limit(1).maybeSingle();
- const {data,error}=contest?.id
-  ? await sb.from('daily_scores').select('user_id,total_points,game_date,profiles(display_name)').eq('contest_id',contest.id).limit(5000)
-  : {data:[],error:contestError};
- const live={};
- if(!error&&data?.length)data.forEach(x=>{const n=x.profiles?.display_name;if(n)live[n]=(live[n]||0)+(x.total_points||0)});
- const merged=STARTING_STANDINGS.map(p=>({name:p.name,points:p.points+(live[p.name]||0)}));
- Object.keys(live).forEach(name=>{if(!merged.some(p=>p.name===name))merged.push({name,points:live[name]})});
+ const [profilesResult,scoresResult]=await Promise.all([
+  sb.from('profiles').select('id,display_name').order('display_name').limit(5000),
+  contest?.id
+   ? sb.from('daily_scores').select('user_id,total_points').eq('contest_id',contest.id).limit(10000)
+   : Promise.resolve({data:[],error:contestError})
+ ]);
+ const profiles=profilesResult.data||[];
+ const liveByUser={};
+ if(!scoresResult.error)(scoresResult.data||[]).forEach(x=>{liveByUser[x.user_id]=(liveByUser[x.user_id]||0)+(Number(x.total_points)||0)});
+ const baselineByName={};
+ STARTING_STANDINGS.forEach(x=>{baselineByName[String(x.name||'').trim().toLowerCase()]=Number(x.points)||0});
+ const merged=[];
+ const seenNames=new Set();
+ profiles.forEach(p=>{
+  const key=String(p.display_name||'').trim().toLowerCase();
+  if(!key)return;
+  seenNames.add(key);
+  merged.push({name:p.display_name,points:(baselineByName[key]||0)+(liveByUser[p.id]||0)});
+ });
+ // Keep any historical baseline entry that no longer has an active profile, without dropping its points.
+ STARTING_STANDINGS.forEach(p=>{
+  const key=String(p.name||'').trim().toLowerCase();
+  if(!seenNames.has(key))merged.push({name:p.name,points:(Number(p.points)||0)});
+ });
  merged.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
  const max=merged[0]?.points||1;$('boardCount').textContent=merged.length+' PLAYERS';
  $('leaderboard').innerHTML=merged.map((p,i)=>'<div class="rank-row '+(i===0?'leader-top':'')+'"><div class="rank-no">'+(i===0?'🏆':i===1?'🥈':i===2?'🥉':'#'+(i+1))+'</div><div class="rank-name">'+esc(p.name)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(p.points/max*100)+'%"></div></div><div class="rank-points">'+p.points+' pts</div></div>').join('')||'<div class="empty">No standings available yet.</div>';
- // Build the podium from the exact same sorted rows and point values used by the leaderboard.
  const top3=merged.slice(0,3);
  const podium=document.querySelector('.podium');
  const podiumLabels=['2ND PLACE','1ST PLACE','3RD PLACE'];
  const podiumSlots=[{p:top3[1],cls:'second',label:podiumLabels[0]},{p:top3[0],cls:'first',label:podiumLabels[1]},{p:top3[2],cls:'third',label:podiumLabels[2]}];
  if(podium){
-   podium.innerHTML=podiumSlots.map(({p,cls,label})=>p?'<div class="podium-card '+cls+'"><span class="podium-place">'+label+'</span><strong>'+esc(p.name)+'</strong><b>'+Number(p.points)+' <small>PTS</small></b></div>':'').join('');
-   podium.dataset.standingsVersion='shared-'+merged.length+'-'+top3.map(x=>x.name+':'+x.points).join('|');
+  podium.innerHTML=podiumSlots.map(({p,cls,label})=>p?'<div class="podium-card '+cls+'"><span class="podium-place">'+label+'</span><strong>'+esc(p.name)+'</strong><b>'+Number(p.points)+' <small>PTS</small></b></div>':'').join('');
+  podium.dataset.standingsVersion='shared-'+merged.length+'-'+top3.map(x=>x.name+':'+x.points).join('|');
  }
- $('boardNote').textContent=error?'Showing the latest saved standings while live scores reconnect.':'All participant standings · live points update when official scores are calculated.';
+ const boardError=profilesResult.error||scoresResult.error;
+ $('boardNote').textContent=boardError?'Some live standings data could not be loaded.':'All '+profiles.length+' registered participants · live points update when official scores are calculated.';
 }
 $('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);
 sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
