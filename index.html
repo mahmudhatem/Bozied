@@ -361,4 +361,19 @@ function initSportsTabs(){
  $('scheduleTeam')?.addEventListener('change',loadTeamSchedule);$('refreshStandings')?.addEventListener('click',loadNBAStandings);$('refreshSchedule')?.addEventListener('click',async()=>{await loadNBAStandings();await loadTeamSchedule()});
 }
 initSportsTabs();
+
+// Privacy-friendly traffic counter: one anonymous browser ID, no IP or personal data.
+(async function trackWebsiteTraffic(){
+ try{
+  let visitorId=localStorage.getItem('bozeid_visitor_id');
+  if(!visitorId){
+   visitorId=(crypto.randomUUID?crypto.randomUUID():('v'+Date.now().toString(36)+Math.random().toString(36).slice(2)));
+   localStorage.setItem('bozeid_visitor_id',visitorId);
+  }
+  await sb.from('website_traffic_events').insert({
+   visitor_id:visitorId,
+   page_path:location.pathname+(location.hash||'')
+  });
+ }catch(e){console.debug('Traffic tracking unavailable:',e)}
+})();
 </script></body></html>
