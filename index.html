@@ -209,7 +209,7 @@ $('sendVerifyEmail').onclick=async()=>{
  const ready=await ensureGuest();if(!ready)return;
  btn.disabled=true;btn.textContent='Sending…';
  try{
-  const {error}=await sb.auth.updateUser({email});
+  const {error}=await sb.auth.updateUser({email},{emailRedirectTo:window.location.origin});
   if(error)throw error;
   status.textContent='Verification email sent to '+email+'. Open it and confirm. Your participant ID, predictions and points remain unchanged.';
   status.className='verify-status pending';
