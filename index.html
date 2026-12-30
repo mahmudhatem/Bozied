@@ -204,23 +204,32 @@ $('confirmName').onclick=async()=>{
  }
 };
 $('save').onclick=async()=>{
- if(!currentUser){say('Please sign in first.',true);return}
+ const btn=$('save'),status=$('predictionSaveStatus');
+ if(!currentUser){say('Please choose your participant name first.',true);return}
  if(!activeContest||!games.length){say('No games are available for today yet.',true);return}
  const openGames=remainingGames();
  if(!openGames.length){say('All games have started. Predictions are closed for today.',true);return}
  if(openGames.some(g=>!picks[g.id])){say('Choose a winner for every available game.',true);return}
  const player=$('player').value.trim();
  if(!player){say('Enter your top scorer pick.',true);return}
- $('save').disabled=true;$('save').textContent='Saving…';
- const {data,error}=await sb.rpc('submit_daily_prediction',{p_contest_id:activeContest.id,p_game_date:activeDate,p_picks:openGames.map(g=>({game_id:g.id,predicted_winner:picks[g.id]})),p_player_name:player,p_player_id:null,p_team_name:null});
- $('save').disabled=false;
- if(error){$('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';say(error.message,true)}else{
+ btn.disabled=true;btn.textContent='Saving…';
+ if(status){status.textContent='Saving your predictions…';status.style.color='#9ba8bd'}
+ try{
+  const {data,error}=await sb.rpc('submit_daily_prediction',{p_contest_id:activeContest.id,p_game_date:activeDate,p_picks:openGames.map(g=>({game_id:g.id,predicted_winner:picks[g.id]})),p_player_name:player,p_player_id:null,p_team_name:null});
+  if(error)throw error;
   hasSubmitted=true;
-  const status=$('predictionSaveStatus');
-  if(status)status.textContent='✓ Submitted successfully. You can edit predictions for games that have not started yet.';
-  updateSubmitVisibility();
+  if(status){status.textContent='✓ Thank you! Your predictions were submitted successfully.';status.style.color='#65d6a5'}
+  say('✓ Thank you! Your predictions were submitted successfully.');
   await loadExistingPicks();
   await loadSubmissionStatus();
+ }catch(error){
+  if(status){status.textContent='Submission failed: '+(error?.message||'Unknown error');status.style.color='#ff8992'}
+  say('Submission failed: '+(error?.message||'Unknown error'),true);
+ }finally{
+  btn.disabled=false;
+  btn.textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';
+  updateSubmitVisibility();
+  if(hasSubmitted&&status){status.textContent='✓ Thank you! Your predictions were submitted successfully.';status.style.color='#65d6a5'}
  }
 };
 const STARTING_STANDINGS=[{"name":"Bilal","points":18},{"name":"HONOR90-e3s","points":1},{"name":"grinding9252","points":0},{"name":"Aliharras","points":18},{"name":"BoMsl lam","points":17},{"name":"ahmedhassan","points":16},{"name":"Anasslackhkar","points":16},{"name":"Hema","points":16},{"name":"Blackwallet","points":15},{"name":"Hossammahgob","points":17},{"name":"MohabMostafa","points":15},{"name":"serge","points":15},{"name":"atef","points":11},{"name":"mero","points":11},{"name":"abdou","points":10},{"name":"Abduboulaich","points":10},{"name":"Aminejuv","points":10},{"name":"taherkherif","points":10},{"name":"Kola","points":9},{"name":"Hamid","points":8},{"name":"Waelhasan","points":8},{"name":"Mohammedabdelhakam","points":10},{"name":"OMards3wh","points":7},{"name":"salemsantose","points":7},{"name":"KhalidAbdo","points":6},{"name":"Riyad 30","points":6},{"name":"Zeiad","points":6},{"name":"Alimodafer","points":5},{"name":"Bennacer","points":6},{"name":"Ahmedelsheteri","points":4},{"name":"Haytam ahya","points":4},{"name":"Hossam420","points":4},{"name":"mohanadmashaly","points":4},{"name":"Onepeace","points":4},{"name":"Bavly0z","points":3},{"name":"kamal","points":3},{"name":"Yasser74","points":3},{"name":"awab","points":2},{"name":"Hatemal","points":2},{"name":"mohamedhamza","points":2},{"name":"amrashraf","points":1},{"name":"Jabal","points":1},{"name":"Mohamedmostafa taha","points":1},{"name":"Salem","points":1},{"name":"samymohamed","points":1},{"name":"Sar abastami","points":1},{"name":"waelhasa","points":1},{"name":"Azarou","points":2},{"name":"Mohamed 30","points":1},{"name":"Mohamed Ali","points":1}];
