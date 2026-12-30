@@ -56,50 +56,7 @@
  <p class="section-sub" id="scheduleUpdated">Showing the next five scheduled games.</p>
 </section>
 
-const NBA_TEAMS=[
-["Atlanta Hawks","ATL",1],["Boston Celtics","BOS",2],["Brooklyn Nets","BKN",17],["Charlotte Hornets","CHA",30],["Chicago Bulls","CHI",4],["Cleveland Cavaliers","CLE",5],["Dallas Mavericks","DAL",6],["Denver Nuggets","DEN",7],["Detroit Pistons","DET",8],["Golden State Warriors","GS",9],["Houston Rockets","HOU",10],["Indiana Pacers","IND",11],["LA Clippers","LAC",12],["Los Angeles Lakers","LAL",13],["Memphis Grizzlies","MEM",29],["Miami Heat","MIA",14],["Milwaukee Bucks","MIL",15],["Minnesota Timberwolves","MIN",16],["New Orleans Pelicans","NO",3],["New York Knicks","NY",18],["Oklahoma City Thunder","OKC",25],["Orlando Magic","ORL",19],["Philadelphia 76ers","PHI",20],["Phoenix Suns","PHX",21],["Portland Trail Blazers","POR",22],["Sacramento Kings","SAC",23],["San Antonio Spurs","SA",24],["Toronto Raptors","TOR",28],["Utah Jazz","UTA",26],["Washington Wizards","WSH",27]
-];
-let nbaStandingsCache={east:[],west:[],byTeam:{}};
-function teamClass(rank){return rank<=5?'hard-row':rank<=10?'medium-row':'easy-row'}
-function difficultyLabel(rank){return rank<=5?'HARD':rank<=10?'MEDIUM':'EASIER'}
-function statValue(entry,names){const s=entry.stats||[];const x=s.find(v=>names.includes(v.name)||names.includes(v.abbreviation));return x?.value??x?.displayValue??'—'}
-function flattenStandings(node,out=[]){if(!node)return out;if(Array.isArray(node)){node.forEach(x=>flattenStandings(x,out));return out}if(node.team&&node.stats){out.push(node);return out}if(node.entries)flattenStandings(node.entries,out);if(node.children)flattenStandings(node.children,out);if(node.standings)flattenStandings(node.standings,out);return out}
-async function loadNBAStandings(){
- const a=$('eastStandings'),b=$('westStandings');if(!a||!b)return;
- try{
-  const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/standings?region=us&lang=en');
-  if(!res.ok)throw new Error('Standings feed unavailable ('+res.status+')');
-  const json=await res.json();const groups=json.children||json.groups||[];
-  const eastNode=groups.find(x=>/east/i.test(x.name||x.abbreviation||''))||groups[0];
-  const westNode=groups.find(x=>/west/i.test(x.name||x.abbreviation||''))||groups[1];
-  const parse=node=>flattenStandings(node,[]).map(e=>({name:e.team.displayName||e.team.name,abbreviation:e.team.abbreviation,wins:Number(statValue(e,['wins','W'])),losses:Number(statValue(e,['losses','L'])),pct:Number(statValue(e,['winPercent','PCT','winPct']))})).sort((x,y)=>y.pct-x.pct||y.wins-x.wins);
-  nbaStandingsCache.east=parse(eastNode);nbaStandingsCache.west=parse(westNode);
-  if(!nbaStandingsCache.east.length||!nbaStandingsCache.west.length)throw new Error('Standings data format changed');
-  nbaStandingsCache.byTeam={};[...nbaStandingsCache.east,...nbaStandingsCache.west].forEach((t,i)=>{const conf=i<nbaStandingsCache.east.length?'east':'west';const rank=(conf==='east'?nbaStandingsCache.east:nbaStandingsCache.west).findIndex(x=>x.name===t.name)+1;nbaStandingsCache.byTeam[t.name.toLowerCase()]={...t,rank,conference:conf}});
-  const render=(arr)=>'<table class="nba-table"><thead><tr><th>#</th><th>TEAM</th><th>W</th><th>L</th><th>WIN%</th></tr></thead><tbody>'+arr.map((t,i)=>'<tr class="'+teamClass(i+1)+'"><td>'+(i+1)+'</td><td class="team-cell">'+esc(t.name)+'</td><td>'+t.wins+'</td><td>'+t.losses+'</td><td>'+((t.pct*100).toFixed(1))+'%</td></tr>').join('')+'</tbody></table>';
-  a.innerHTML=render(nbaStandingsCache.east);b.innerHTML=render(nbaStandingsCache.west);
-  $('standingsUpdated').textContent='Updated '+new Date().toLocaleString()+' · Colors show conference position.';
- }catch(e){a.innerHTML=b.innerHTML='<div class="empty">'+esc(e.message)+' · Try refresh.</div>'}
-}
-function findOpponentRank(name){const key=String(name||'').toLowerCase();let found=nbaStandingsCache.byTeam[key];if(found)return found;const alias=key.replace('los angeles clippers','la clippers').replace('new orleans pelicans','new orleans pelicans');return nbaStandingsCache.byTeam[alias]||null}
-async function loadTeamSchedule(){
- const select=$('scheduleTeam'),box=$('teamScheduleList');if(!select||!box)return;
- const chosen=NBA_TEAMS.find(t=>t[0]===select.value)||NBA_TEAMS[0];box.innerHTML='<div class="empty">Loading next five games…</div>';
- try{
-  const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/'+chosen[2]+'/schedule?region=us&lang=en');
-  if(!res.ok)throw new Error('Schedule feed unavailable ('+res.status+')');
-  const json=await res.json();const events=(json.events||[]).map(ev=>{const comp=ev.competitions?.[0];const competitors=comp?.competitors||[];const own=competitors.find(x=>String(x.team?.id)===String(chosen[2]))||competitors.find(x=>x.homeAway==='home'||x.homeAway==='away');const opp=competitors.find(x=>x!==own);return {date:ev.date,name:opp?.team?.displayName||'Opponent',homeAway:own?.homeAway,venue:comp?.venue?.fullName,status:ev.status?.type?.description}}).filter(g=>g.date&&new Date(g.date)>new Date()&&!/final|postponed|canceled/i.test(g.status||'')).sort((x,y)=>new Date(x.date)-new Date(y.date)).slice(0,5);
-  if(!events.length){box.innerHTML='<div class="empty">No upcoming games found for this team.</div>';return}
-  box.innerHTML=events.map(g=>{const rank=findOpponentRank(g.name)?.rank||8,cls=teamClass(rank),tag=rank<=5?'hard':rank<=10?'medium':'easy';return '<div class="schedule-game '+cls+'"><div class="schedule-date">'+new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(g.date))+'</div><div><div class="schedule-opponent">'+(g.homeAway==='home'?'vs':'@')+' '+esc(g.name)+'</div><div class="schedule-meta">'+(g.homeAway==='home'?'Home':'Away')+(g.venue?' · '+esc(g.venue):'')+'</div></div><span class="difficulty-tag '+tag+'">'+difficultyLabel(rank)+' · #'+rank+'</span></div>'}).join('');
-  $('scheduleUpdated').textContent='Next '+events.length+' scheduled games · Updated '+new Date().toLocaleString();
- }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
-}
-function initSportsTabs(){
- const select=$('scheduleTeam');if(select&&!select.options.length){select.innerHTML=NBA_TEAMS.map(t=>'<option value="'+esc(t[0])+'">'+esc(t[0])+'</option>').join('')}
- document.querySelectorAll('.main-tab').forEach(btn=>btn.addEventListener('click',async()=>{document.querySelectorAll('.main-tab').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;$('predictionsPage').hidden=tab!=='predictions';$('nbaStandingsPage').hidden=tab!=='standings';$('teamSchedulePage').hidden=tab!=='schedule';if(tab==='standings')await loadNBAStandings();if(tab==='schedule'){if(!nbaStandingsCache.east.length)await loadNBAStandings();await loadTeamSchedule()}}));
- $('scheduleTeam')?.addEventListener('change',loadTeamSchedule);$('refreshStandings')?.addEventListener('click',loadNBAStandings);$('refreshSchedule')?.addEventListener('click',async()=>{await loadNBAStandings();await loadTeamSchedule()});
-}
-initSportsTabs();
+
 <script>const SUPABASE_URL="https://wbpthuxvpzxlojzlzvoa.supabase.co";
 const SUPABASE_KEY="sb_publishable_Qn5cSwyWL0E99-VXH4HYug_8hBDHjXo";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -340,4 +297,49 @@ sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
 const remembered=localStorage.getItem('bozeid-selected-name');if(remembered){chosenName=remembered;$('selectedName').textContent=remembered;$('nameMessage').textContent='Previously selected: '+remembered+' — confirm to continue.';}
 refreshAuth();loadLeaderboard();loadSubmissionStatus();loadYesterdayMatchResults();loadYesterdayResults();setInterval(()=>{loadLeaderboard();loadSubmissionStatus();loadYesterdayMatchResults();loadYesterdayResults()},20000);
 $('lang').onclick=()=>{ar=!ar;document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';$('lang').textContent=ar?'English':'العربية';$('eyebrow').textContent=ar?'مسابقة بوزيد الشهرية لتوقعات NBA':'BOZIED · MONTHLY NBA CONTEST';$('headline').innerHTML=ar?'توقعات NBA<br><span style="color:var(--red)">لكل شهر.</span>':'NBA PREDICTIONS<br><span style="color:var(--red)">FOR EVERY MONTH.</span>';$('intro').textContent=ar?'اختار الفائز في كل مباراة، وحدد هداف اليوم، واجمع النقاط في ترتيب الشهر.':'Make your picks for every NBA game, choose the top scorer of the day, and climb the monthly leaderboard.';$('championLabel').textContent=ar?'بطل الشهرين السابقين':'Previous Monthly Champion';$('championMonth').textContent=ar?'أكتوبر ونوفمبر':'October & November';$('boardTitle').textContent=ar?'توقعات شهر ديسمبر':'December Predictions';$('gamesTitle').textContent=ar?'مباريات اليوم':'Today’s Games';$('rulesTitle').textContent=ar?'قواعد احتساب النقاط':'Scoring Rules';$('rules').innerHTML=ar?'<div class="rule"><b>توقعات المباريات</b><span>لو جبت كل الماتشات صح: 3 نقاط لو أنت الوحيد، ونقطتين لكل واحد لو أكتر من شخص جابهم كلهم صح. لو حد جاب كل الماتشات صح، مش بنحسب أصحاب 3 من 4. لو محدش جاب الكل: أعلى عدد صحيح لوحده = نقطتين، ولو متعادلين بنرجع لاختيار لاعب من فريق كسبان لكسر التعادل.</span></div><div class="rule"><b>هداف اليوم</b><span>لو اخترت هداف اليوم من فريق كسبان: نقطتين لو أنت الوحيد اللي اختاره، ونقطة لكل شخص لو الاختيار متكرر. اختيار لاعب من فريق خسران لا يعطي نقاط هداف.</span></div><div class="rule"><b>لاعب من فريق خسران</b><span>لا يلغي نقاط توقعات المباريات إذا كنت صاحب أعلى نتيجة وحدك. وفي حالة التعادل على أعلى نتيجة، اختيار لاعب من فريق كسبان هو اللي يكسر التعادل.</span></div>':'<div class="rule"><b>Game predictions</b><span>Perfect picks: 3 points if you are the only perfect participant; 2 points each if multiple participants get every game right. If anyone gets every game right, ignore all partial scores such as 3/4. If nobody is perfect, the sole highest partial score gets 2 points; a tie is resolved using the winning-team player pick.</span></div><div class="rule"><b>Top scorer</b><span>Pick the actual top scorer from a winning team: 2 points if you are the only participant who picked that player; 1 point each if the pick is shared. A player from a losing team earns no top-scorer points.</span></div><div class="rule"><b>Losing-team player</b><span>This does not cancel game points when you are the sole participant with the highest partial game score. In a tie for the highest partial score, the winning-team player pick breaks the tie.</span></div>'};
+
+const NBA_TEAMS=[
+["Atlanta Hawks","ATL",1],["Boston Celtics","BOS",2],["Brooklyn Nets","BKN",17],["Charlotte Hornets","CHA",30],["Chicago Bulls","CHI",4],["Cleveland Cavaliers","CLE",5],["Dallas Mavericks","DAL",6],["Denver Nuggets","DEN",7],["Detroit Pistons","DET",8],["Golden State Warriors","GS",9],["Houston Rockets","HOU",10],["Indiana Pacers","IND",11],["LA Clippers","LAC",12],["Los Angeles Lakers","LAL",13],["Memphis Grizzlies","MEM",29],["Miami Heat","MIA",14],["Milwaukee Bucks","MIL",15],["Minnesota Timberwolves","MIN",16],["New Orleans Pelicans","NO",3],["New York Knicks","NY",18],["Oklahoma City Thunder","OKC",25],["Orlando Magic","ORL",19],["Philadelphia 76ers","PHI",20],["Phoenix Suns","PHX",21],["Portland Trail Blazers","POR",22],["Sacramento Kings","SAC",23],["San Antonio Spurs","SA",24],["Toronto Raptors","TOR",28],["Utah Jazz","UTA",26],["Washington Wizards","WSH",27]
+];
+let nbaStandingsCache={east:[],west:[],byTeam:{}};
+function teamClass(rank){return rank<=5?'hard-row':rank<=10?'medium-row':'easy-row'}
+function difficultyLabel(rank){return rank<=5?'HARD':rank<=10?'MEDIUM':'EASIER'}
+function statValue(entry,names){const s=entry.stats||[];const x=s.find(v=>names.includes(v.name)||names.includes(v.abbreviation));return x?.value??x?.displayValue??'—'}
+function flattenStandings(node,out=[]){if(!node)return out;if(Array.isArray(node)){node.forEach(x=>flattenStandings(x,out));return out}if(node.team&&node.stats){out.push(node);return out}if(node.entries)flattenStandings(node.entries,out);if(node.children)flattenStandings(node.children,out);if(node.standings)flattenStandings(node.standings,out);return out}
+async function loadNBAStandings(){
+ const a=$('eastStandings'),b=$('westStandings');if(!a||!b)return;
+ try{
+  const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/standings?region=us&lang=en');
+  if(!res.ok)throw new Error('Standings feed unavailable ('+res.status+')');
+  const json=await res.json();const groups=json.children||json.groups||[];
+  const eastNode=groups.find(x=>/east/i.test(x.name||x.abbreviation||''))||groups[0];
+  const westNode=groups.find(x=>/west/i.test(x.name||x.abbreviation||''))||groups[1];
+  const parse=node=>flattenStandings(node,[]).map(e=>({name:e.team.displayName||e.team.name,abbreviation:e.team.abbreviation,wins:Number(statValue(e,['wins','W'])),losses:Number(statValue(e,['losses','L'])),pct:Number(statValue(e,['winPercent','PCT','winPct']))})).sort((x,y)=>y.pct-x.pct||y.wins-x.wins);
+  nbaStandingsCache.east=parse(eastNode);nbaStandingsCache.west=parse(westNode);
+  if(!nbaStandingsCache.east.length||!nbaStandingsCache.west.length)throw new Error('Standings data format changed');
+  nbaStandingsCache.byTeam={};[...nbaStandingsCache.east,...nbaStandingsCache.west].forEach((t,i)=>{const conf=i<nbaStandingsCache.east.length?'east':'west';const rank=(conf==='east'?nbaStandingsCache.east:nbaStandingsCache.west).findIndex(x=>x.name===t.name)+1;nbaStandingsCache.byTeam[t.name.toLowerCase()]={...t,rank,conference:conf}});
+  const render=(arr)=>'<table class="nba-table"><thead><tr><th>#</th><th>TEAM</th><th>W</th><th>L</th><th>WIN%</th></tr></thead><tbody>'+arr.map((t,i)=>'<tr class="'+teamClass(i+1)+'"><td>'+(i+1)+'</td><td class="team-cell">'+esc(t.name)+'</td><td>'+t.wins+'</td><td>'+t.losses+'</td><td>'+((t.pct*100).toFixed(1))+'%</td></tr>').join('')+'</tbody></table>';
+  a.innerHTML=render(nbaStandingsCache.east);b.innerHTML=render(nbaStandingsCache.west);
+  $('standingsUpdated').textContent='Updated '+new Date().toLocaleString()+' · Colors show conference position.';
+ }catch(e){a.innerHTML=b.innerHTML='<div class="empty">'+esc(e.message)+' · Try refresh.</div>'}
+}
+function findOpponentRank(name){const key=String(name||'').toLowerCase();let found=nbaStandingsCache.byTeam[key];if(found)return found;const alias=key.replace('los angeles clippers','la clippers').replace('new orleans pelicans','new orleans pelicans');return nbaStandingsCache.byTeam[alias]||null}
+async function loadTeamSchedule(){
+ const select=$('scheduleTeam'),box=$('teamScheduleList');if(!select||!box)return;
+ const chosen=NBA_TEAMS.find(t=>t[0]===select.value)||NBA_TEAMS[0];box.innerHTML='<div class="empty">Loading next five games…</div>';
+ try{
+  const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/'+chosen[2]+'/schedule?region=us&lang=en');
+  if(!res.ok)throw new Error('Schedule feed unavailable ('+res.status+')');
+  const json=await res.json();const events=(json.events||[]).map(ev=>{const comp=ev.competitions?.[0];const competitors=comp?.competitors||[];const own=competitors.find(x=>String(x.team?.id)===String(chosen[2]))||competitors.find(x=>x.homeAway==='home'||x.homeAway==='away');const opp=competitors.find(x=>x!==own);return {date:ev.date,name:opp?.team?.displayName||'Opponent',homeAway:own?.homeAway,venue:comp?.venue?.fullName,status:ev.status?.type?.description}}).filter(g=>g.date&&new Date(g.date)>new Date()&&!/final|postponed|canceled/i.test(g.status||'')).sort((x,y)=>new Date(x.date)-new Date(y.date)).slice(0,5);
+  if(!events.length){box.innerHTML='<div class="empty">No upcoming games found for this team.</div>';return}
+  box.innerHTML=events.map(g=>{const rank=findOpponentRank(g.name)?.rank||8,cls=teamClass(rank),tag=rank<=5?'hard':rank<=10?'medium':'easy';return '<div class="schedule-game '+cls+'"><div class="schedule-date">'+new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(g.date))+'</div><div><div class="schedule-opponent">'+(g.homeAway==='home'?'vs':'@')+' '+esc(g.name)+'</div><div class="schedule-meta">'+(g.homeAway==='home'?'Home':'Away')+(g.venue?' · '+esc(g.venue):'')+'</div></div><span class="difficulty-tag '+tag+'">'+difficultyLabel(rank)+' · #'+rank+'</span></div>'}).join('');
+  $('scheduleUpdated').textContent='Next '+events.length+' scheduled games · Updated '+new Date().toLocaleString();
+ }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+}
+function initSportsTabs(){
+ const select=$('scheduleTeam');if(select&&!select.options.length){select.innerHTML=NBA_TEAMS.map(t=>'<option value="'+esc(t[0])+'">'+esc(t[0])+'</option>').join('')}
+ document.querySelectorAll('.main-tab').forEach(btn=>btn.addEventListener('click',async()=>{document.querySelectorAll('.main-tab').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;$('predictionsPage').hidden=tab!=='predictions';$('nbaStandingsPage').hidden=tab!=='standings';$('teamSchedulePage').hidden=tab!=='schedule';if(tab==='standings')await loadNBAStandings();if(tab==='schedule'){if(!nbaStandingsCache.east.length)await loadNBAStandings();await loadTeamSchedule()}}));
+ $('scheduleTeam')?.addEventListener('change',loadTeamSchedule);$('refreshStandings')?.addEventListener('click',loadNBAStandings);$('refreshSchedule')?.addEventListener('click',async()=>{await loadNBAStandings();await loadTeamSchedule()});
+}
+initSportsTabs();
 </script></body></html>
