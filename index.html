@@ -89,13 +89,8 @@ function remainingGames(){return games.filter(g=>new Date(g.starts_at)>new Date(
 function updateSubmitVisibility(){
  const open=remainingGames();
  const complete=open.length>0&&open.every(g=>!!picks[g.id])&&$('player').value.trim().length>0;
- $('save').hidden=false;
- $('save').disabled=!complete;
+ $('save').hidden=!complete;
  $('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';
- const status=$('predictionSaveStatus');
- if(status&&!hasSubmitted){
-  status.textContent=!open.length?'No upcoming games are open for predictions right now.':!open.every(g=>!!picks[g.id])?'Choose a winner for every open game to enable submission.':!$('player').value.trim()?'Enter your top scorer pick to enable submission.':'All set — you can submit your predictions.';
- }
 }
 function renderGames(){
  if(!games.length){$('games').innerHTML='<div class="empty">No games available right now.</div>';updateSubmitVisibility();return}
@@ -122,14 +117,15 @@ async function loadData(){
  $('status').textContent=activeContest.title||activeContest.month_start;
 }
 async function loadExistingPicks(){
- if(!activeContest||!activeDate||!currentUser)return;
- const {data:rows,error}=await sb.rpc('get_my_daily_prediction',{p_contest_id:activeContest.id,p_game_date:activeDate});
- if(error){say('Could not load your saved picks: '+error.message,true);return;}
- const p=(rows||[])[0]||null;
+ if(!activeContest||!activeDate)return;
+ const {data:p}=await sb.from('predictions').select('id,submitted_at').eq('user_id',currentUser.id).eq('contest_id',activeContest.id).eq('game_date',activeDate).maybeSingle();
  hasSubmitted=!!p;
- if(!p){picks={};$('player').value='';updateSubmitVisibility();renderGames();return;}
+ if(!p){updateSubmitVisibility();return;}
  const status=$('predictionSaveStatus');if(status)status.textContent='✓ Submitted — you can still edit open games until each one starts.';
- (rows||[]).forEach(x=>{if(x.game_id&&x.predicted_winner)picks[x.game_id]=x.predicted_winner;if(x.player_name)$('player').value=x.player_name;});
+ const {data:gp}=await sb.from('game_picks').select('game_id,predicted_winner').eq('prediction_id',p.id);
+ (gp||[]).forEach(x=>picks[x.game_id]=x.predicted_winner);
+ const {data:pp}=await sb.from('player_picks').select('player_name').eq('prediction_id',p.id).maybeSingle();
+ if(pp){$('player').value=pp.player_name||''}
  renderGames();
 }
 async function refreshAuth(){
@@ -172,7 +168,7 @@ async function loadParticipantNames(){
  const list=$('nameList');
  const {data,error}=await sb.rpc('get_public_leaderboard_profiles');
  if(error){list.innerHTML='<div class="empty">Could not load participant names: '+esc(error.message)+'</div>';return}
- const names=[...new Set((data||[]).map(p=>String(p.display_name||'').trim()).filter(name=>name&&!/^Member-/i.test(name)))].sort((a,b)=>a.localeCompare(b));
+ const names=[...new Set((data||[]).map(p=>String(p.display_name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  list.innerHTML=names.map(name=>'<button type="button" class="name-chip" draggable="true" data-name="'+esc(name)+'">'+esc(name)+'</button>').join('')||'<div class="empty">No participant names found.</div>';
  $('nameSearch').placeholder='Search all '+names.length+' names…';
  $('playerTitle').textContent='Choose your participant name ('+names.length+')';
@@ -209,32 +205,23 @@ $('confirmName').onclick=async()=>{
  }
 };
 $('save').onclick=async()=>{
- const btn=$('save'),status=$('predictionSaveStatus');
- if(!currentUser){say('Please choose your participant name first.',true);return}
+ if(!currentUser){say('Please sign in first.',true);return}
  if(!activeContest||!games.length){say('No games are available for today yet.',true);return}
  const openGames=remainingGames();
  if(!openGames.length){say('All games have started. Predictions are closed for today.',true);return}
  if(openGames.some(g=>!picks[g.id])){say('Choose a winner for every available game.',true);return}
  const player=$('player').value.trim();
  if(!player){say('Enter your top scorer pick.',true);return}
- btn.disabled=true;btn.textContent='Saving…';
- if(status){status.textContent='Saving your predictions…';status.style.color='#9ba8bd'}
- try{
-  const {data,error}=await sb.rpc('submit_daily_prediction',{p_contest_id:activeContest.id,p_game_date:activeDate,p_picks:openGames.map(g=>({game_id:g.id,predicted_winner:picks[g.id]})),p_player_name:player,p_player_id:null,p_team_name:null});
-  if(error)throw error;
+ $('save').disabled=true;$('save').textContent='Saving…';
+ const {data,error}=await sb.rpc('submit_daily_prediction',{p_contest_id:activeContest.id,p_game_date:activeDate,p_picks:openGames.map(g=>({game_id:g.id,predicted_winner:picks[g.id]})),p_player_name:player,p_player_id:null,p_team_name:null});
+ $('save').disabled=false;
+ if(error){$('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';say(error.message,true)}else{
   hasSubmitted=true;
-  if(status){status.textContent='✓ Thank you! Your predictions were submitted successfully.';status.style.color='#65d6a5'}
-  say('✓ Thank you! Your predictions were submitted successfully.');
+  const status=$('predictionSaveStatus');
+  if(status)status.textContent='✓ Submitted successfully. You can edit predictions for games that have not started yet.';
+  updateSubmitVisibility();
   await loadExistingPicks();
   await loadSubmissionStatus();
- }catch(error){
-  if(status){status.textContent='Submission failed: '+(error?.message||'Unknown error');status.style.color='#ff8992'}
-  say('Submission failed: '+(error?.message||'Unknown error'),true);
- }finally{
-  btn.disabled=false;
-  btn.textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';
-  updateSubmitVisibility();
-  if(hasSubmitted&&status){status.textContent='✓ Thank you! Your predictions were submitted successfully.';status.style.color='#65d6a5'}
  }
 };
 const STARTING_STANDINGS=[{"name":"Bilal","points":18},{"name":"HONOR90-e3s","points":1},{"name":"grinding9252","points":0},{"name":"Aliharras","points":18},{"name":"BoMsl lam","points":17},{"name":"ahmedhassan","points":16},{"name":"Anasslackhkar","points":16},{"name":"Hema","points":16},{"name":"Blackwallet","points":15},{"name":"Hossammahgob","points":17},{"name":"MohabMostafa","points":15},{"name":"serge","points":15},{"name":"atef","points":11},{"name":"mero","points":11},{"name":"abdou","points":10},{"name":"Abduboulaich","points":10},{"name":"Aminejuv","points":10},{"name":"taherkherif","points":10},{"name":"Kola","points":9},{"name":"Hamid","points":8},{"name":"Waelhasan","points":8},{"name":"Mohammedabdelhakam","points":10},{"name":"OMards3wh","points":7},{"name":"salemsantose","points":7},{"name":"KhalidAbdo","points":6},{"name":"Riyad 30","points":6},{"name":"Zeiad","points":6},{"name":"Alimodafer","points":5},{"name":"Bennacer","points":6},{"name":"Ahmedelsheteri","points":4},{"name":"Haytam ahya","points":4},{"name":"Hossam420","points":4},{"name":"mohanadmashaly","points":4},{"name":"Onepeace","points":4},{"name":"Bavly0z","points":3},{"name":"kamal","points":3},{"name":"Yasser74","points":3},{"name":"awab","points":2},{"name":"Hatemal","points":2},{"name":"mohamedhamza","points":2},{"name":"amrashraf","points":1},{"name":"Jabal","points":1},{"name":"Mohamedmostafa taha","points":1},{"name":"Salem","points":1},{"name":"samymohamed","points":1},{"name":"Sar abastami","points":1},{"name":"waelhasa","points":1},{"name":"Azarou","points":2},{"name":"Mohamed 30","points":1},{"name":"Mohamed Ali","points":1}];
@@ -243,7 +230,7 @@ async function loadSubmissionStatus(){
  const statusResult=await sb.rpc('get_daily_submission_status');
  const detailsResult=await sb.rpc('get_daily_submission_details');
  if(statusResult.error){list.innerHTML='<div class="empty">Could not load submissions: '+esc(statusResult.error.message)+'</div>';$('submissionCount').textContent='Unavailable';return}
- const participants=(statusResult.data||[]).filter(p=>String(p.participant_name||'').trim()&&!/^Member-/i.test(String(p.participant_name||'').trim())).slice().sort((a,b)=>{if(!!a.submitted!==!!b.submitted)return Number(!!b.submitted)-Number(!!a.submitted);if(a.submitted&&b.submitted)return new Date(b.submitted_at||0)-new Date(a.submitted_at||0);return String(a.participant_name||"").localeCompare(String(b.participant_name||""));});
+ const participants=(statusResult.data||[]).slice().sort((a,b)=>{if(!!a.submitted!==!!b.submitted)return Number(!!b.submitted)-Number(!!a.submitted);if(a.submitted&&b.submitted)return new Date(b.submitted_at||0)-new Date(a.submitted_at||0);return String(a.participant_name||"").localeCompare(String(b.participant_name||""));});
  const submitted=participants.filter(p=>p.submitted);
  $('submissionCount').textContent=submitted.length+' / '+participants.length+' submitted';
  const detailsByName={};
@@ -279,7 +266,7 @@ async function loadYesterdayResults(){
  const box=$('yesterdayResultsList');if(!box)return;
  const {data,error}=await sb.rpc('get_previous_day_prediction_results');
  if(error){box.innerHTML='<div class="empty">Could not load yesterday’s results: '+esc(error.message)+'</div>';return}
- const rows=(data||[]).filter(r=>String(r.participant_name||'').trim()&&!/^Member-/i.test(String(r.participant_name||'').trim()));
+ const rows=data||[];
  if(!rows.length){box.innerHTML='<div class="empty">No previous-day submissions found.</div>';return}
  const groups={};rows.forEach(r=>{const k=r.participant_name;if(!groups[k])groups[k]=[];groups[k].push(r)});
  const people=Object.entries(groups).map(([name,picks])=>({name,picks,correct:picks[0].correct_count||0,total:picks[0].pick_count||0,gamePoints:picks[0].game_points||0,scorerPoints:picks[0].scorer_points||0,points:picks[0].total_points||0})).sort((a,b)=>b.points-a.points||b.correct-a.correct||a.name.localeCompare(b.name));
@@ -297,7 +284,7 @@ async function loadLeaderboard(){
    ? sb.from('daily_scores').select('user_id,total_points').eq('contest_id',contest.id).limit(10000)
    : Promise.resolve({data:[],error:contestError})
  ]);
- const profiles=(profilesResult.data||[]).filter(p=>String(p.display_name||'').trim()&&!/^Member-/i.test(String(p.display_name||'').trim()));
+ const profiles=profilesResult.data||[];
  const liveByUser={};
  if(!scoresResult.error)(scoresResult.data||[]).forEach(x=>{liveByUser[x.user_id]=(liveByUser[x.user_id]||0)+(Number(x.total_points)||0)});
  const baselineByName={};
@@ -313,7 +300,7 @@ async function loadLeaderboard(){
  // Keep any historical baseline entry that no longer has an active profile, without dropping its points.
  STARTING_STANDINGS.forEach(p=>{
   const key=String(p.name||'').trim().toLowerCase();
-  if(!/^Member-/i.test(String(p.name||'').trim())&&!seenNames.has(key))merged.push({name:p.name,points:(Number(p.points)||0)});
+  if(!seenNames.has(key))merged.push({name:p.name,points:(Number(p.points)||0)});
  });
  merged.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
  const max=merged[0]?.points||1;$('boardCount').textContent=merged.length+' PLAYERS';
@@ -331,8 +318,7 @@ async function loadLeaderboard(){
  const boardError=profilesResult.error||scoresResult.error;
  $('boardNote').textContent=boardError?'Some live standings data could not be loaded.':'All '+profiles.length+' registered participants · live points update when official scores are calculated.';
 }
-
-$('save').hidden=false;$('player').addEventListener('input',updateSubmitVisibility);
+$('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);
 sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
 const remembered=localStorage.getItem('bozeid-selected-name');if(remembered){chosenName=remembered;$('selectedName').textContent=remembered;$('nameMessage').textContent='Previously selected: '+remembered+' — confirm to continue.';}
 refreshAuth();loadParticipantNames();loadLeaderboard();loadSubmissionStatus();loadYesterdayMatchResults();loadYesterdayResults();setInterval(()=>{loadLeaderboard();loadSubmissionStatus();loadYesterdayMatchResults();loadYesterdayResults()},20000);
