@@ -17,7 +17,7 @@
 .table-scroll{overflow-x:auto}.nba-table{width:100%;border-collapse:collapse;min-width:300px;font-size:14px}.nba-table th,.nba-table td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.nba-table th{color:var(--muted);font-size:12px}.nba-table tr.hard-row{background:#ef444414}.nba-table tr.medium-row{background:#eab30812}.nba-table tr.easy-row{background:#22c55e10}.nba-table .team-cell{font-weight:750}.schedule-controls{display:flex;align-items:center;gap:12px;margin:18px 0}.schedule-controls select{background:#0c1526;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-width:min(100%,300px)}
 .team-schedule-list{display:grid;gap:10px}.schedule-game{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:14px;padding:15px;border:1px solid var(--line);border-radius:15px;background:#0c1526}.schedule-date{color:var(--muted);font-size:13px}.schedule-opponent{font-weight:800}.schedule-meta{color:var(--muted);font-size:12px}.schedule-game.hard-row{border-left:4px solid #ef4444}.schedule-game.medium-row{border-left:4px solid #eab308}.schedule-game.easy-row{border-left:4px solid #22c55e}.difficulty-tag{font-size:11px;font-weight:800;padding:5px 8px;border-radius:20px}.difficulty-tag.hard{background:#ef444426;color:#f87171}.difficulty-tag.medium{background:#eab30826;color:#facc15}.difficulty-tag.easy{background:#22c55e26;color:#4ade80}
 @media(max-width:800px){.standings-grid{grid-template-columns:1fr}.main-tabs{top:72px}.schedule-game{grid-template-columns:1fr auto;gap:6px}.schedule-date{grid-column:1/-1}}
-.standings-team{display:flex;align-items:center;gap:10px;min-width:150px}.standings-logo{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px #0008)}.nba-table td.team-cell{font-weight:800}.nba-table tr{transition:background .18s ease}.nba-table tbody tr:hover{background:#ffffff0d}</style>
+.standings-team{display:flex;align-items:center;gap:10px;min-width:150px}.standings-logo{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 2px 4px #0008)}.nba-table td.team-cell{font-weight:800}.nba-table tr{transition:background .18s ease}.nba-table tbody tr:hover{background:#ffffff0d}.fixture-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:#0b1424}.fixture-table{width:100%;min-width:1050px;border-collapse:separate;border-spacing:0;font-size:12px}.fixture-table th{position:sticky;top:0;background:#182640;color:#aab8ce;padding:12px 9px;text-align:center;z-index:2;border-bottom:1px solid #344666}.fixture-table th:first-child{left:0;z-index:3;text-align:left;min-width:190px}.fixture-table td{padding:8px;border-bottom:1px solid #26344b;text-align:center;vertical-align:middle}.fixture-table td:first-child{position:sticky;left:0;background:#111d30;text-align:left;z-index:1}.fixture-team{display:flex;align-items:center;gap:9px;font-weight:850;white-space:nowrap}.fixture-team img{width:27px;height:27px;object-fit:contain}.fixture-cell{min-width:155px;border-left:1px solid #26344b}.fixture-cell.hard-row{background:#ef44441c}.fixture-cell.medium-row{background:#eab30818}.fixture-cell.easy-row{background:#22c55e16}.fixture-opponent{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;white-space:nowrap}.fixture-opponent img{width:24px;height:24px;object-fit:contain}.fixture-meta{display:flex;justify-content:center;gap:7px;align-items:center;color:var(--muted);font-size:10px;margin-top:4px}.fixture-ha{font-weight:950;border-radius:5px;padding:1px 5px;background:#253650;color:#dce7f7}.fixture-date{color:#aab8ce}.fixture-empty{color:#718096}.fixture-table tbody tr:hover td:first-child{background:#1a2a43}@media(max-width:800px){.fixture-table{min-width:980px}.fixture-table th:first-child{min-width:165px}}</style>
 </head>
 <body><div class="wrap">
 <header class="top"><div class="top-brand"><img class="nba-mark" src="https://cdn.nba.com/logos/nba/nba-logoman.svg" alt="NBA logo"><span class="brand-divider"></span><div class="brand">BOZ<span>IED</span></div></div><button class="lang" id="lang">العربية</button></header>
@@ -50,10 +50,10 @@
 </section>
 <section class="card data-page" id="teamSchedulePage" hidden>
  <div class="section-head"><div><h2>Team Schedule</h2><p class="section-sub">The next five games for any NBA team.</p></div><button class="lang" id="refreshSchedule">↻ Refresh</button></div>
- <div class="schedule-controls"><label for="scheduleTeam">Choose team</label><select id="scheduleTeam"></select></div>
- <div class="difficulty-legend"><span><i class="difficulty-dot hard"></i> Top 5 opponent</span><span><i class="difficulty-dot medium"></i> 6–10 opponent</span><span><i class="difficulty-dot easy"></i> 11–15 opponent</span></div>
- <div id="teamScheduleList" class="team-schedule-list"><div class="empty">Choose a team to load its schedule…</div></div>
- <p class="section-sub" id="scheduleUpdated">Showing the next five scheduled games.</p>
+ <p class="section-sub">All 30 teams · next five fixtures · fantasy-style fixture difficulty.</p>
+ <div class="difficulty-legend"><span><i class="difficulty-dot hard"></i> Rank 1–5 · Difficult</span><span><i class="difficulty-dot medium"></i> Rank 6–10 · Medium</span><span><i class="difficulty-dot easy"></i> Rank 11–15 · Easier</span><span><b>H</b> Home · <b>A</b> Away</span></div>
+ <div id="teamScheduleList" class="team-schedule-list"><div class="empty">Loading all NBA team fixtures…</div></div>
+ <p class="section-sub" id="scheduleUpdated">Showing the next five scheduled games for every team.</p>
 </section>
 
 
@@ -344,21 +344,40 @@ async function loadNBAStandings(){
 }
 function findOpponentRank(name){const key=String(name||'').toLowerCase();let found=nbaStandingsCache.byTeam[key];if(found)return found;const alias=key.replace('los angeles clippers','la clippers').replace('new orleans pelicans','new orleans pelicans');return nbaStandingsCache.byTeam[alias]||null}
 async function loadTeamSchedule(){
- const select=$('scheduleTeam'),box=$('teamScheduleList');if(!select||!box)return;
- const chosen=NBA_TEAMS.find(t=>t[0]===select.value)||NBA_TEAMS[0];box.innerHTML='<div class="empty">Loading next five games…</div>';
+ const box=$('teamScheduleList');if(!box)return;
+ box.innerHTML='<div class="empty">Loading fixtures for all 30 teams…</div>';
  try{
-  const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/'+chosen[2]+'/schedule?region=us&lang=en');
-  if(!res.ok)throw new Error('Schedule feed unavailable ('+res.status+')');
-  const json=await res.json();const events=(json.events||[]).map(ev=>{const comp=ev.competitions?.[0];const competitors=comp?.competitors||[];const own=competitors.find(x=>String(x.team?.id)===String(chosen[2]))||competitors.find(x=>x.homeAway==='home'||x.homeAway==='away');const opp=competitors.find(x=>x!==own);return {date:ev.date,name:opp?.team?.displayName||'Opponent',homeAway:own?.homeAway,venue:comp?.venue?.fullName,status:ev.status?.type?.description}}).filter(g=>g.date&&new Date(g.date)>new Date()&&!/final|postponed|canceled/i.test(g.status||'')).sort((x,y)=>new Date(x.date)-new Date(y.date)).slice(0,5);
-  if(!events.length){box.innerHTML='<div class="empty">No upcoming games found for this team.</div>';return}
-  box.innerHTML=events.map(g=>{const rank=findOpponentRank(g.name)?.rank||8,cls=teamClass(rank),tag=rank<=5?'hard':rank<=10?'medium':'easy';return '<div class="schedule-game '+cls+'"><div class="schedule-date">'+new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(g.date))+'</div><div><div class="schedule-opponent">'+(g.homeAway==='home'?'vs':'@')+' '+esc(g.name)+'</div><div class="schedule-meta">'+(g.homeAway==='home'?'Home':'Away')+(g.venue?' · '+esc(g.venue):'')+'</div></div><span class="difficulty-tag '+tag+'">'+difficultyLabel(rank)+' · #'+rank+'</span></div>'}).join('');
-  $('scheduleUpdated').textContent='Next '+events.length+' scheduled games · Updated '+new Date().toLocaleString();
- }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+  const now=Date.now(), schedules=[];
+  for(let i=0;i<NBA_TEAMS.length;i+=6){
+   const batch=NBA_TEAMS.slice(i,i+6);
+   const results=await Promise.all(batch.map(async team=>{
+    const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/'+team[2]+'/schedule?region=us&lang=en');
+    if(!res.ok)throw new Error('Schedule feed unavailable for '+team[0]+' ('+res.status+')');
+    const json=await res.json();
+    const games=(json.events||[]).map(ev=>{
+     const comp=ev.competitions?.[0], competitors=comp?.competitors||[];
+     const own=competitors.find(x=>String(x.team?.id)===String(team[2]));
+     const opp=competitors.find(x=>x!==own);
+     return {date:ev.date,opponent:opp?.team?.displayName||'Opponent',opponentAbbr:opp?.team?.abbreviation||'',ha:own?.homeAway==='home'?'H':'A',status:ev.status?.type?.description||''};
+    }).filter(g=>g.date&&new Date(g.date).getTime()>now&&!/final|postponed|canceled/i.test(g.status)).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,5);
+    return {team,games};
+   }));
+   schedules.push(...results);
+  }
+  const teamLogo=t=>NBA_LOGOS[t[0]]||String(t[1]).toLowerCase();
+  const opponentLogo=g=>{const found=NBA_TEAMS.find(t=>t[1].toLowerCase()===String(g.opponentAbbr).toLowerCase());return found?teamLogo(found):String(g.opponentAbbr||'').toLowerCase()};
+  const fmt=d=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'}).format(new Date(d));
+  box.innerHTML='<div class="fixture-wrap"><table class="fixture-table"><thead><tr><th>TEAM</th>'+[1,2,3,4,5].map(n=>'<th>GAME '+n+'</th>').join('')+'</tr></thead><tbody>'+schedules.map(({team,games})=>'<tr><td><div class="fixture-team"><img src="https://a.espncdn.com/i/teamlogos/nba/500/'+teamLogo(team)+'.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span>'+esc(team[0])+'</span></div></td>'+[0,1,2,3,4].map(i=>{
+    const g=games[i];if(!g)return '<td class="fixture-cell"><span class="fixture-empty">—</span></td>';
+    const rank=findOpponentRank(g.opponent)?.rank||8,cls=teamClass(rank);
+    return '<td class="fixture-cell '+cls+'"><div class="fixture-opponent"><img src="https://a.espncdn.com/i/teamlogos/nba/500/'+opponentLogo(g)+'.png" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span>'+esc(g.opponentAbbr||g.opponent)+'</span></div><div class="fixture-meta"><span class="fixture-ha">'+g.ha+'</span><span class="fixture-date">'+fmt(g.date)+'</span><span>#'+rank+'</span></div></td>';
+   }).join('')+'</tr>').join('')+'</tbody></table></div>';
+  $('scheduleUpdated').textContent='ESPN team schedules · '+schedules.length+' teams · Updated '+new Date().toLocaleString();
+ }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+' · Press Refresh to try again.</div>'}
 }
 function initSportsTabs(){
- const select=$('scheduleTeam');if(select&&!select.options.length){select.innerHTML=NBA_TEAMS.map(t=>'<option value="'+esc(t[0])+'">'+esc(t[0])+'</option>').join('')}
- document.querySelectorAll('.main-tab').forEach(btn=>btn.addEventListener('click',async()=>{document.querySelectorAll('.main-tab').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;$('predictionsPage').hidden=tab!=='predictions';$('nbaStandingsPage').hidden=tab!=='standings';$('teamSchedulePage').hidden=tab!=='schedule';if(tab==='standings')await loadNBAStandings();if(tab==='schedule'){if(!nbaStandingsCache.east.length)await loadNBAStandings();await loadTeamSchedule()}}));
- $('scheduleTeam')?.addEventListener('change',loadTeamSchedule);$('refreshStandings')?.addEventListener('click',loadNBAStandings);$('refreshSchedule')?.addEventListener('click',async()=>{await loadNBAStandings();await loadTeamSchedule()});
+ document.querySelectorAll('.main-tab').forEach(btn=>btn.addEventListener('click',async()=>{document.querySelectorAll('.main-tab').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;$('predictionsPage').hidden=tab!=='predictions';$('nbaStandingsPage').hidden=tab!=='standings';$('teamSchedulePage').hidden=tab!=='schedule';if(tab==='standings')await loadNBAStandings();if(tab==='schedule'){if(!nbaStandingsCache.east.length)if(!nbaStandingsCache.east.length)await loadNBAStandings();await loadTeamSchedule()}}));
+ $('refreshStandings')?.addEventListener('click',loadNBAStandings);$('refreshSchedule')?.addEventListener('click',async()=>{await loadNBAStandings();await loadTeamSchedule()});
 }
 initSportsTabs();
 
