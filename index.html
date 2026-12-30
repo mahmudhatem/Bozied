@@ -159,11 +159,14 @@ $('sendEmailCode').onclick=async()=>{
   if(user?.is_anonymous){
    const {error}=await sb.auth.updateUser({email});
    if(error)throw error;
-   $('emailAuthMessage').textContent='Confirmation email sent. Open it and confirm the address. Then return here; this same participant account will be linked.';
+   $('emailOtp').hidden=false;$('otpLabel').hidden=false;$('verifyEmailCode').hidden=false;
+   $('emailLinkPanel').dataset.otpType='email_change';
+   $('emailAuthMessage').textContent='A 6-digit email-change code was sent. Enter it below to link this email to the current participant.';
   }else{
    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
    if(error)throw error;
    $('emailOtp').hidden=false;$('otpLabel').hidden=false;$('verifyEmailCode').hidden=false;
+   $('emailLinkPanel').dataset.otpType='email';
    $('emailAuthMessage').textContent='A 6-digit sign-in code was sent. Enter it below.';
   }
  }catch(e){$('emailAuthMessage').textContent=e.message||'Could not send email.';}
@@ -174,7 +177,7 @@ $('verifyEmailCode').onclick=async()=>{
  if(!/^\d{6}$/.test(token)){ $('emailAuthMessage').textContent='Enter the 6-digit code.';return; }
  const btn=$('verifyEmailCode');btn.disabled=true;
  try{
-  const {data,error}=await sb.auth.verifyOtp({email,token,type:'email'});
+  const {data,error}=await sb.auth.verifyOtp({email,token,type:$('emailLinkPanel').dataset.otpType||'email'});
   if(error)throw error;
   const user=data?.user;
   if(!user)throw new Error('Email verification did not return a user session.');
