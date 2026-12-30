@@ -122,35 +122,24 @@ async function loadData(){
  $('status').textContent=activeContest.title||activeContest.month_start;
 }
 async function loadExistingPicks(){
- if(!activeContest||!activeDate)return;
- const {data:p}=await sb.from('predictions').select('id,submitted_at').eq('user_id',currentUser.id).eq('contest_id',activeContest.id).eq('game_date',activeDate).maybeSingle();
+ if(!activeContest||!activeDate||!currentUser)return;
+ const {data:rows,error}=await sb.rpc('get_my_daily_prediction',{p_contest_id:activeContest.id,p_game_date:activeDate});
+ if(error){say('Could not load your saved picks: '+error.message,true);return;}
+ const p=(rows||[])[0]||null;
  hasSubmitted=!!p;
- if(!p){updateSubmitVisibility();return;}
+ if(!p){picks={};$('player').value='';updateSubmitVisibility();renderGames();return;}
  const status=$('predictionSaveStatus');if(status)status.textContent='✓ Submitted — you can still edit open games until each one starts.';
- const {data:gp}=await sb.from('game_picks').select('game_id,predicted_winner').eq('prediction_id',p.id);
- (gp||[]).forEach(x=>picks[x.game_id]=x.predicted_winner);
- const {data:pp}=await sb.from('player_picks').select('player_name').eq('prediction_id',p.id).maybeSingle();
- if(pp){$('player').value=pp.player_name||''}
+ (rows||[]).forEach(x=>{if(x.game_id&&x.predicted_winner)picks[x.game_id]=x.predicted_winner;if(x.player_name)$('player').value=x.player_name;});
  renderGames();
 }
 async function refreshAuth(){
  const {data:{user}}=await sb.auth.getUser();currentUser=user;
- const savedName=localStorage.getItem('bozeid-selected-name');
- // One-time re-selection for Zeiad's existing account; prediction history and scores remain attached to the same user ID.
- const forceZeiadReselect=currentUser?.id==='b814d02d-362c-4ef7-9cd0-cc79404b2a35' && localStorage.getItem('bozeid-zeiad-reselect-done')!=='yes';
- if(forceZeiadReselect)localStorage.removeItem('bozeid-selected-name');
- const activeSavedName=forceZeiadReselect?'':localStorage.getItem('bozeid-selected-name');
- // A saved display name alone is not an authenticated participant session.
- // On a new device or cleared session, require the participant to choose the name again
- // so ensureGuest() can create a guest session and request_participant_name() can link it.
- const hasChosenName=!!(user&&activeSavedName&&activeSavedName.trim());
- if(!user)localStorage.removeItem('bozeid-selected-name');
- if(hasChosenName)chosenName=activeSavedName;
- else chosenName='';
- $('namePicker').hidden=hasChosenName;
- $('predictionPanel').hidden=!hasChosenName;
- $('warning').hidden=hasChosenName;
- if(hasChosenName)$('accountName').textContent=chosenName;
+ // Daily name-first flow: every visit starts with a clean ballot; the server maps the selected name to its stable participant identity.
+ localStorage.removeItem('bozeid-selected-name');
+ chosenName='';
+ $('namePicker').hidden=false;
+ $('predictionPanel').hidden=true;
+ $('warning').hidden=false;
  await loadData();
 }
 async function ensureGuest(){
