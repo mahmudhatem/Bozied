@@ -205,7 +205,7 @@ function updateVerificationStatus(){
 $('showVerifyForm').onclick=()=>{$('verifyForm').hidden=!$('verifyForm').hidden;$('verifyEmail').focus()};
 $('sendVerifyEmail').onclick=async()=>{
  const email=$('verifyEmail').value.trim().toLowerCase(),btn=$('sendVerifyEmail'),status=$('verifyStatus');
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){status.textContent='Please enter a valid email address.';status.className='verify-status pending';return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent='Please enter a valid email address.';status.className='verify-status pending';return}
  const ready=await ensureGuest();if(!ready)return;
  btn.disabled=true;btn.textContent='Sending…';
  try{
