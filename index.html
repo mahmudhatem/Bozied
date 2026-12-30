@@ -383,7 +383,7 @@ async function loadTeamSchedule(){
      const own=competitors.find(x=>String(x.team?.id)===String(team[2]));
      const opp=competitors.find(x=>x!==own);
      return {date:ev.date,opponent:opp?.team?.displayName||'Opponent',opponentAbbr:opp?.team?.abbreviation||'',ha:own?.homeAway==='home'?'H':'A',status:ev.status?.type?.description||''};
-    }).filter(g=>g.date&&new Date(g.date).getTime()>now&&!/final|postponed|canceled/i.test(g.status)).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,5);
+    }).filter(g=>g.date&&new Date(g.date).getTime()>now&&!/final|postponed|canceled/i.test(g.status)).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,10);
     return {team,games};
    }));
    schedules.push(...results);
@@ -391,7 +391,7 @@ async function loadTeamSchedule(){
   const teamLogo=t=>t[0];
   const opponentLogo=g=>g.opponent;
   const fmt=d=>new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric'}).format(new Date(d));
-  box.innerHTML='<div class="fixture-wrap"><table class="fixture-table"><thead><tr><th>TEAM</th>'+[1,2,3,4,5].map(n=>'<th>GAME '+n+'</th>').join('')+'</tr></thead><tbody>'+schedules.map(({team,games})=>'<tr><td><div class="fixture-team">'+teamBadge(team[0])+'<span>'+esc(team[0])+'</span></div></td>'+[0,1,2,3,4].map(i=>{
+  box.innerHTML='<div class="fixture-wrap"><table class="fixture-table"><thead><tr><th>TEAM</th>'+[1,2,3,4,5,6,7,8,9,10].map(n=>'<th>GAME '+n+'</th>').join('')+'</tr></thead><tbody>'+schedules.map(({team,games})=>'<tr><td><div class="fixture-team">'+teamBadge(team[0])+'<span>'+esc(team[0])+'</span></div></td>'+[0,1,2,3,4,5,6,7,8,9].map(i=>{
     const g=games[i];if(!g)return '<td class="fixture-cell"><span class="fixture-empty">—</span></td>';
     const rank=findOpponentRank(g.opponent)?.rank||8,cls=teamClass(rank);
     return '<td class="fixture-cell '+cls+'"><div class="fixture-opponent">'+teamBadge(g.opponent)+'<span>'+esc(g.opponentAbbr||g.opponent)+'</span></div><div class="fixture-meta"><span class="fixture-ha">'+g.ha+'</span><span class="fixture-date">'+fmt(g.date)+'</span><span>#'+rank+'</span></div></td>';
