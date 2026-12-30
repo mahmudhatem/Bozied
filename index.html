@@ -273,7 +273,7 @@ async function loadYesterdayResults(){
 async function loadLeaderboard(){
  const {data:contest,error:contestError}=await sb.from('contests').select('id').eq('status','open').limit(1).maybeSingle();
  const [profilesResult,scoresResult]=await Promise.all([
-  sb.from('profiles').select('id,display_name').order('display_name').limit(5000),
+  sb.rpc('get_public_leaderboard_profiles'),
   contest?.id
    ? sb.from('daily_scores').select('user_id,total_points').eq('contest_id',contest.id).limit(10000)
    : Promise.resolve({data:[],error:contestError})
