@@ -376,8 +376,8 @@ async function loadTeamSchedule(){
  }catch(e){box.innerHTML='<div class="empty">'+esc(e.message)+' · Press Refresh to try again.</div>'}
 }
 function initSportsTabs(){
- document.querySelectorAll('.main-tab').forEach(btn=>btn.addEventListener('click',async()=>{document.querySelectorAll('.main-tab').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;$('predictionsPage').hidden=tab!=='predictions';$('nbaStandingsPage').hidden=tab!=='standings';$('teamSchedulePage').hidden=tab!=='schedule';if(tab==='standings')await loadNBAStandings();if(tab==='schedule'){if(!nbaStandingsCache.east.length)if(!nbaStandingsCache.east.length)await loadNBAStandings();await loadTeamSchedule()}}));
- $('refreshStandings')?.addEventListener('click',loadNBAStandings);$('refreshSchedule')?.addEventListener('click',async()=>{await loadNBAStandings();await loadTeamSchedule()});
+ document.querySelectorAll('.main-tab').forEach(btn=>btn.addEventListener('click',async()=>{document.querySelectorAll('.main-tab').forEach(x=>x.classList.toggle('active',x===btn));const tab=btn.dataset.tab;$('predictionsPage').hidden=tab!=='predictions';$('nbaStandingsPage').hidden=tab!=='standings';$('teamSchedulePage').hidden=tab!=='schedule';if(tab==='standings')await loadNBAStandings();if(tab==='schedule'){if(!nbaStandingsCache.east.length)await loadNBAStandings();await loadTeamSchedule()}}));
+ $('refreshStandings')?.addEventListener('click',loadNBAStandings);$('refreshSchedule')?.addEventListener('click',async()=>{if(!nbaStandingsCache.east.length)await loadNBAStandings();await loadTeamSchedule()});
 }
 initSportsTabs();
 
