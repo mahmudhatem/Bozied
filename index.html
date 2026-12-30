@@ -89,8 +89,13 @@ function remainingGames(){return games.filter(g=>new Date(g.starts_at)>new Date(
 function updateSubmitVisibility(){
  const open=remainingGames();
  const complete=open.length>0&&open.every(g=>!!picks[g.id])&&$('player').value.trim().length>0;
- $('save').hidden=!complete;
+ $('save').hidden=false;
+ $('save').disabled=!complete;
  $('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';
+ const status=$('predictionSaveStatus');
+ if(status&&!hasSubmitted){
+  status.textContent=!open.length?'No upcoming games are open for predictions right now.':!open.every(g=>!!picks[g.id])?'Choose a winner for every open game to enable submission.':!$('player').value.trim()?'Enter your top scorer pick to enable submission.':'All set — you can submit your predictions.';
+ }
 }
 function renderGames(){
  if(!games.length){$('games').innerHTML='<div class="empty">No games available right now.</div>';updateSubmitVisibility();return}
@@ -318,7 +323,7 @@ async function loadLeaderboard(){
  const boardError=profilesResult.error||scoresResult.error;
  $('boardNote').textContent=boardError?'Some live standings data could not be loaded.':'All '+profiles.length+' registered participants · live points update when official scores are calculated.';
 }
-$('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);
+$('save').hidden=false;$('player').addEventListener('input',updateSubmitVisibility);
 sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
 const remembered=localStorage.getItem('bozeid-selected-name');if(remembered){chosenName=remembered;$('selectedName').textContent=remembered;$('nameMessage').textContent='Previously selected: '+remembered+' — confirm to continue.';}
 refreshAuth();loadParticipantNames();loadLeaderboard();loadSubmissionStatus();loadYesterdayMatchResults();loadYesterdayResults();setInterval(()=>{loadLeaderboard();loadSubmissionStatus();loadYesterdayMatchResults();loadYesterdayResults()},20000);
