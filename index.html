@@ -152,7 +152,7 @@ $('linkEmailBtn').onclick=showEmailAuth;
 $('verifyByEmailStart').onclick=()=>{$('namePicker').hidden=true;$('predictionPanel').hidden=false;$('warning').hidden=true;$('emailLinkPanel').hidden=false;$('emailAuthMessage').textContent='Enter the email already linked to your participant name, then request a 6-digit code.';};
 $('sendEmailCode').onclick=async()=>{
  const email=$('emailAddress').value.trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){ $('emailAuthMessage').textContent='Enter a valid email address.';return; }
+ if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)){ $('emailAuthMessage').textContent='Enter a valid email address.';return; }
  const btn=$('sendEmailCode');btn.disabled=true;
  try{
   const {data:{user}}=await sb.auth.getUser();
@@ -171,7 +171,7 @@ $('sendEmailCode').onclick=async()=>{
 };
 $('verifyEmailCode').onclick=async()=>{
  const email=$('emailAddress').value.trim().toLowerCase(),token=$('emailOtp').value.trim();
- if(!/^\\d{6}$/.test(token)){ $('emailAuthMessage').textContent='Enter the 6-digit code.';return; }
+ if(!/^\d{6}$/.test(token)){ $('emailAuthMessage').textContent='Enter the 6-digit code.';return; }
  const btn=$('verifyEmailCode');btn.disabled=true;
  try{
   const {data,error}=await sb.auth.verifyOtp({email,token,type:'email'});
