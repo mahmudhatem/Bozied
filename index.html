@@ -197,9 +197,15 @@ $('verifyEmailCode').onclick=async()=>{
   if(error)throw error;
   const user=data?.user;
   if(!user)throw new Error('Email verification did not return a user session.');
-  const {data:profile,error:profileError}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
-  if(profileError)throw profileError;
-  if(!profile?.display_name)throw new Error('This email is not linked to a BOZIED participant yet. Link it from the original phone first.');
+  const {data:linkedProfiles,error:linkError}=await sb.rpc('get_my_participant_profile');
+  if(linkError)throw linkError;
+  let profile=Array.isArray(linkedProfiles)?linkedProfiles[0]:null;
+  if(!profile?.display_name){
+   const {data:directProfile,error:profileError}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
+   if(profileError)throw profileError;
+   profile=directProfile;
+  }
+  if(!profile?.display_name)throw new Error('This email is not linked to a BOZIED participant yet. Choose your participant name first, then verify your email.');
   chosenName=profile.display_name;localStorage.setItem('bozeid-selected-name',chosenName);
   $('accountName').textContent=chosenName;$('namePicker').hidden=true;$('predictionPanel').hidden=false;$('warning').hidden=true;$('emailLinkPanel').hidden=true;
   currentUser=user;$('accountEmail').textContent=user.email||'';$('emailVerifiedStatus').textContent=user.email_confirmed_at?'✓ Email verified':(user.email?'Email not verified':'');$('emailVerifiedStatus').style.color=user.email_confirmed_at?'#22c55e':'#94a3b8';$('linkEmailBtn').textContent=user.email_confirmed_at?'Sign in / Verify by Email':'Verify by Email';await loadData();$('emailAuthMessage').textContent='Signed in as '+chosenName+'.';
