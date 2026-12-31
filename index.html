@@ -73,7 +73,7 @@
 <script>const SUPABASE_URL="https://wbpthuxvpzxlojzlzvoa.supabase.co";
 const SUPABASE_KEY="sb_publishable_Qn5cSwyWL0E99-VXH4HYug_8hBDHjXo";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let picks={}, games=[], activeContest=null, activeDate=null, currentUser=null, ar=false, chosenName='', hasSubmitted=false;
+let picks={}, games=[], activeContest=null, activeDate=null, currentUser=null, ar=false, chosenName='', hasSubmitted=false, countdownInterval=null;
 const $=id=>document.getElementById(id);
 function say(msg, bad=false){
  let target=$('authMessage')||$('submitMessage')||$('nameMessage');
@@ -104,9 +104,19 @@ function updateSubmitVisibility(){
  $('save').hidden=!complete;
  $('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';
 }
+function updateFirstGameCountdown(){
+ const el=$('firstGameCountdown');if(!el)return;
+ const first=games.filter(g=>g.status==='scheduled'&&new Date(g.starts_at)>new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+ if(!first){el.textContent='No upcoming games';return}
+ const ms=new Date(first.starts_at)-new Date(),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);
+ const localTime=new Date(first.starts_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});
+ el.innerHTML='<div style="font-size:12px;color:var(--muted);font-weight:700">FIRST GAME STARTS IN</div><div style="font-size:clamp(25px,4vw,38px);font-weight:950;letter-spacing:1px;color:var(--gold);font-variant-numeric:tabular-nums">'+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'</div><div class="section-sub">Your local time · '+localTime+'</div>';
+}
 function renderGames(){
+ if(countdownInterval)clearInterval(countdownInterval);
  if(!games.length){$('games').innerHTML='<div class="empty">No games available right now.</div>';updateSubmitVisibility();return}
- $('games').innerHTML=games.map((g,i)=>{const locked=new Date(g.starts_at)<=new Date()||g.status!=='scheduled';const time=new Date(g.starts_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});const date=new Date(g.starts_at).toLocaleDateString(undefined,{day:'2-digit',month:'short'});return '<div class="match '+(locked?'game-locked':'')+'"><div class="vs" style="font-weight:800;color:var(--gold);white-space:nowrap">Game '+(i+1)+' · '+time+' Cairo · '+date+' · '+(locked?'STARTED':'OPEN')+'</div><div class="choices">'+[g.away_team,g.home_team].map(t=>'<button class="choice team-choice '+(picks[g.id]===t?'active':'')+'" data-id="'+g.id+'" data-team="'+esc(t)+'" '+(locked?'disabled aria-disabled="true"':'')+'>'+logo(t)+esc(t)+'</button>').join('')+'</div></div>'}).join('');
+ $('games').innerHTML='<div id="firstGameCountdown" style="padding:15px 18px;margin:12px 0 18px;border:1px solid #9a793b;border-radius:16px;background:linear-gradient(110deg,#3b301d,#111c30);text-align:center"></div>'+games.map((g,i)=>{const locked=new Date(g.starts_at)<=new Date()||g.status!=='scheduled';const time=new Date(g.starts_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});const date=new Date(g.starts_at).toLocaleDateString(undefined,{day:'2-digit',month:'short'});return '<div class="match '+(locked?'game-locked':'')+'"><div class="vs" style="font-weight:800;color:var(--gold);white-space:nowrap">Game '+(i+1)+' · '+time+' · '+date+' · '+(locked?'STARTED':'OPEN')+'</div><div class="choices">'+[g.away_team,g.home_team].map(t=>'<button class="choice team-choice '+(picks[g.id]===t?'active':'')+'" data-id="'+g.id+'" data-team="'+esc(t)+'" '+(locked?'disabled aria-disabled="true"':'')+'>'+logo(t)+esc(t)+'</button>').join('')+'</div></div>'}).join('');
+ updateFirstGameCountdown();countdownInterval=setInterval(updateFirstGameCountdown,1000);
  document.querySelectorAll('#games .choice:not(:disabled)').forEach(b=>b.onclick=()=>{picks[b.dataset.id]=b.dataset.team;renderGames()});
  updateSubmitVisibility();
 }
