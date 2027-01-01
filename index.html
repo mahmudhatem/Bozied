@@ -339,7 +339,7 @@ async function loadSubmissionStatus(){
   if(!detailsByName[key])detailsByName[key]=[];
   detailsByName[key].push(d);
  });
- list.innerHTML=participants.map(p=>{
+ const renderSubmission=p=>{
   const key=String(p.participant_name||'').trim().toLowerCase();
   const picks=detailsByName[key]||[];
   const time=p.submitted_at?new Intl.DateTimeFormat(ar?'ar-EG':'en-EG',{timeZone:'Africa/Cairo',day:'2-digit',month:'short',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true}).format(new Date(p.submitted_at)):'';
@@ -350,7 +350,10 @@ async function loadSubmissionStatus(){
    detail='<details class="submission-details"><summary><span>🏀 توقعات المباريات ('+picks.filter(x=>x.predicted_winner).length+')</span><span class="submission-expand-hint">عرض التفاصيل</span></summary><div class="submission-picks">'+(gamesHtml||'<div class="muted">لا توجد توقعات مباريات محفوظة.</div>')+'<div class="submission-scorer">⭐ نجم اليوم: <strong>'+esc(scorer)+'</strong></div></div></details>';
   }
   return '<div class="submission-entry"><div class="submission-status-row"><div><div class="submission-status-name">'+esc(p.participant_name)+'</div>'+(time?'<span class="submission-status-time">Sent at '+time+' · Cairo</span>':'')+'</div><span class="submission-status-state '+(p.submitted?'done':'wait')+'">'+(p.submitted?'✓ Submitted':'Not submitted')+'</span></div>'+detail+'</div>';
- }).join('')||'<div class="empty">No participants found.</div>';
+ };
+ const visibleParticipants=participants.slice(0,10),remainingParticipants=participants.slice(10);
+ list.innerHTML=visibleParticipants.map(renderSubmission).join('')||'<div class="empty">No participants found.</div>';
+ if(remainingParticipants.length)list.innerHTML+='<details class="leaderboard-expand"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingParticipants.length+' more</span></summary>'+remainingParticipants.map(renderSubmission).join('')+'</details>';
  $('submissionUpdated').textContent='Live status · '+submitted.length+' submitted · '+(participants.length-submitted.length)+' pending · refreshes automatically'+(detailsResult.error?' · Could not load picks: '+detailsResult.error.message:'');
 }
 async function loadYesterdayMatchResults(){
@@ -376,10 +379,13 @@ async function loadYesterdayResults(){
  const groups={};rows.forEach(r=>{const k=r.participant_name;if(!groups[k])groups[k]=[];groups[k].push(r)});
  const people=Object.entries(groups).map(([name,picks])=>({name,picks,correct:picks[0].correct_count||0,total:picks[0].pick_count||0,gamePoints:picks[0].game_points||0,scorerPoints:picks[0].scorer_points||0,points:picks[0].total_points||0})).sort((a,b)=>b.points-a.points||b.correct-a.correct||a.name.localeCompare(b.name));
  $('yesterdayCount').textContent=people.length+' participants';
- box.innerHTML=people.map(p=>{
+ const renderYesterdayPerson=p=>{
   const rowsHtml=p.picks.filter(x=>x.predicted_winner).map(x=>{const ok=x.predicted_winner===x.winner_team;return '<div class="submission-pick-row"><span>'+esc(x.away_team)+' vs '+esc(x.home_team)+'</span><strong class="'+(ok?'pick-correct':'pick-wrong')+'">'+(ok?'✓ ':'✕ ')+esc(x.predicted_winner)+'</strong></div>'}).join('');
   return '<div class="submission-entry"><div class="submission-status-row"><div class="submission-status-name">'+esc(p.name)+'</div><span class="submission-status-state '+(p.points?'done':'wait')+'">'+p.correct+'/'+p.total+' صح</span></div><div class="submission-picks"><div class="yesterday-summary"><span>المباريات: '+p.gamePoints+' · الهداف: '+p.scorerPoints+'</span><b>الإجمالي: '+p.points+' نقطة</b></div>'+rowsHtml+'<div class="submission-scorer">⭐ نجم اليوم: <strong>'+esc(p.picks.find(x=>x.top_scorer)?.top_scorer||'غير مسجل')+'</strong></div></div></div>';
- }).join('');
+ };
+ const visiblePeople=people.slice(0,10),remainingPeople=people.slice(10);
+ box.innerHTML=visiblePeople.map(renderYesterdayPerson).join('');
+ if(remainingPeople.length)box.innerHTML+='<details class="leaderboard-expand"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingPeople.length+' more</span></summary>'+remainingPeople.map(renderYesterdayPerson).join('')+'</details>';
 }
 async function loadLeaderboard(){
  const {data:contest,error:contestError}=await sb.from('contests').select('id').eq('status','open').limit(1).maybeSingle();
@@ -410,8 +416,8 @@ async function loadLeaderboard(){
  merged.sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name));
  const max=merged[0]?.points||1;$('boardCount').textContent=merged.length+' PLAYERS';
  const rankRow=(p,i)=>'<div class="rank-row '+(i===0?'leader-top':'')+'"><div class="rank-no">'+(i===0?'🏆':i===1?'🥈':i===2?'🥉':'#'+(i+1))+'</div><div class="rank-name">'+esc(p.name)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(p.points/max*100)+'%"></div></div><div class="rank-points">'+p.points+' pts</div></div>';
- $('leaderboard').innerHTML=merged.slice(0,20).map((p,i)=>rankRow(p,i)).join('')||'<div class="empty">No standings available yet.</div>';
- const remaining=merged.slice(20);$('leaderboardRest').innerHTML=remaining.map((p,i)=>rankRow(p,i+20)).join('');$('leaderboardExpand').hidden=remaining.length===0;$('leaderboardExpandCount').textContent=remaining.length?remaining.length+' more':'';$('leaderboardExpandLabel').textContent=ar?'عرض باقي المشاركين':'Show remaining participants';$('leaderboardExpand').open=false;
+ $('leaderboard').innerHTML=merged.slice(0,10).map((p,i)=>rankRow(p,i)).join('')||'<div class="empty">No standings available yet.</div>';
+ const remaining=merged.slice(10);$('leaderboardRest').innerHTML=remaining.map((p,i)=>rankRow(p,i+10)).join('');$('leaderboardExpand').hidden=remaining.length===0;$('leaderboardExpandCount').textContent=remaining.length?remaining.length+' more':'';$('leaderboardExpandLabel').textContent=ar?'عرض باقي المشاركين':'Show remaining participants';$('leaderboardExpand').open=false;
  const top3=merged.slice(0,3);
  const podium=document.querySelector('.podium');
  const podiumLabels=['2ND PLACE','1ST PLACE','3RD PLACE'];
