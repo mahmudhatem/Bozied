@@ -160,8 +160,11 @@ async function loadData(){
  $('status').textContent=activeContest.title||activeContest.month_start;
 }
 async function loadExistingPicks(){
- if(!activeContest||!activeDate)return;
- const {data:p}=await sb.from('predictions').select('id,submitted_at').eq('user_id',currentUser.id).eq('contest_id',activeContest.id).eq('game_date',activeDate).maybeSingle();
+ if(!activeContest||!activeDate||!currentUser)return;
+ const {data:linkedProfile,error:linkedProfileError}=await sb.rpc('get_my_participant_profile');
+ if(linkedProfileError)throw linkedProfileError;
+ const participantId=Array.isArray(linkedProfile)&&linkedProfile[0]?.participant_id?linkedProfile[0].participant_id:currentUser.id;
+ const {data:p}=await sb.from('predictions').select('id,submitted_at').eq('user_id',participantId).eq('contest_id',activeContest.id).eq('game_date',activeDate).maybeSingle();
  hasSubmitted=!!p;
  if(!p){updateSubmitVisibility();return;}
  const status=$('predictionSaveStatus');if(status)status.textContent='✓ Submitted — you can still edit open games until each one starts.';
@@ -174,7 +177,15 @@ async function loadExistingPicks(){
 async function refreshAuth(){
  const {data:{user}}=await sb.auth.getUser();currentUser=user;
  let savedName=localStorage.getItem('bozeid-selected-name');
- if(user && user.email && !savedName){const {data:profile}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();if(profile?.display_name){savedName=profile.display_name;localStorage.setItem('bozeid-selected-name',savedName);}}
+ if(user && user.email){
+  const {data:profile}=await sb.from('profiles').select('display_name').eq('id',user.id).maybeSingle();
+  if(profile?.display_name){
+   savedName=profile.display_name;
+   localStorage.setItem('bozeid-selected-name',savedName);
+   const {error:sessionLinkError}=await sb.rpc('request_participant_name',{p_name:savedName});
+   if(sessionLinkError)console.warn('Could not refresh participant account link:',sessionLinkError.message);
+  }
+ }
  // One-time re-selection for Zeiad's existing account; prediction history and scores remain attached to the same user ID.
  const forceZeiadReselect=currentUser?.id==='b814d02d-362c-4ef7-9cd0-cc79404b2a35' && localStorage.getItem('bozeid-zeiad-reselect-done')!=='yes';
  if(forceZeiadReselect)localStorage.removeItem('bozeid-selected-name');
@@ -255,6 +266,9 @@ $('verifyEmailCode').onclick=async()=>{
    profile=directProfile;
   }
   if(!profile?.display_name)throw new Error('This email is not linked to a BOZIED participant yet. Choose your participant name first, then verify your email.');
+  const {data:sessionLink,error:sessionLinkError}=await sb.rpc('request_participant_name',{p_name:profile.display_name});
+  if(sessionLinkError)throw sessionLinkError;
+  if(sessionLink!=='active')throw new Error('Could not link this device to your participant account. Please try again.');
   chosenName=profile.display_name;localStorage.setItem('bozeid-selected-name',chosenName);
   $('accountName').textContent=chosenName;$('namePicker').hidden=true;$('predictionPanel').hidden=false;$('warning').hidden=true;$('emailLinkPanel').hidden=true;
   currentUser=user;$('accountEmail').textContent=user.email||'';$('emailVerifiedStatus').textContent=user.email_confirmed_at?'✓ Email verified':(user.email?'Email not verified':'');$('emailVerifiedStatus').style.color=user.email_confirmed_at?'#22c55e':'#94a3b8';$('linkEmailBtn').textContent=user.email_confirmed_at?'Sign in / Verify by Email':'Verify by Email';await loadData();$('emailAuthMessage').textContent='Signed in as '+chosenName+'.';
