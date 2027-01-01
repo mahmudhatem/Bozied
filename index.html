@@ -119,21 +119,25 @@ function logo(team){return teamBadge(team)}
 function remainingGames(){return games.filter(g=>new Date(g.starts_at)>new Date()&&g.status==='scheduled')}
 function updateSubmitVisibility(){
  const open=remainingGames();
+ const first=[...games].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+ const firstStarted=!!first&&(new Date(first.starts_at)<=new Date()||first.status!=='scheduled');
+ const locked=hasSubmitted&&firstStarted;
  const complete=open.length>0&&open.every(g=>!!picks[g.id])&&$('player').value.trim().length>0;
- $('save').hidden=!complete;
+ $('save').hidden=locked||!complete;
  $('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';
 }
 function updatePlayerPickLock(firstGame){
   const player=$('player');if(!player)return;
-  const locked=!!firstGame&&(new Date(firstGame.starts_at)<=new Date()||firstGame.status!=='scheduled');
+  const firstStarted=!!firstGame&&(new Date(firstGame.starts_at)<=new Date()||firstGame.status!=='scheduled');
+  const locked=hasSubmitted&&firstStarted;
   player.readOnly=locked;
   player.setAttribute('aria-readonly',String(locked));
   player.style.opacity=locked?'.62':'1';
   player.style.cursor=locked?'not-allowed':'text';
-  player.title=locked?'Top Scorer is locked because the first game has started.':'You can edit Top Scorer until the first game starts.';
+  player.title=locked?'Your submitted prediction is locked because the first game has started.':'You can submit your prediction, even after the first game starts, if you have not submitted yet.';
   let note=$('playerLockNotice');
   if(!note){note=document.createElement('p');note.id='playerLockNotice';note.className='section-sub';player.insertAdjacentElement('afterend',note)}
-  note.textContent=locked?'🔒 Top Scorer is locked — the first game has started.':'You can change your Top Scorer pick until the first game starts.';
+  note.textContent=locked?'🔒 You submitted before the deadline. Your prediction is now locked.':'You have not submitted yet — you can still make and submit your picks for the remaining games.';
 }
 function updateFirstGameCountdown(){
   const el=$('firstGameCountdown');
@@ -143,7 +147,7 @@ function updateFirstGameCountdown(){
   if(!first){el.innerHTML='<div style="font-weight:850">No games scheduled</div>';return}
   const ms=new Date(first.starts_at)-new Date();
   if(ms<=0||first.status!=='scheduled'){
-   el.innerHTML='<div style="font-size:13px;color:var(--muted);font-weight:800;letter-spacing:1px">PREDICTION DEADLINE</div><div style="font-size:clamp(24px,4vw,34px);font-weight:950;color:#f87171">DEADLINE PASSED</div><div class="section-sub">The first game has started. Predictions are closed for today.</div>';
+   el.innerHTML='<div style="font-size:13px;color:var(--muted);font-weight:800;letter-spacing:1px">PREDICTION DEADLINE</div><div style="font-size:clamp(24px,4vw,34px);font-weight:950;color:#f87171">DEADLINE PASSED</div><div class="section-sub">The first game has started. Anyone who has not submitted yet can still submit picks for the remaining games.</div>';
    return;
   }
   const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);
