@@ -137,7 +137,7 @@ function updatePlayerPickLock(firstGame){
   player.title=locked?'Your submitted prediction is locked because the first game has started.':'You can submit your prediction, even after the first game starts, if you have not submitted yet.';
   let note=$('playerLockNotice');
   if(!note){note=document.createElement('p');note.id='playerLockNotice';note.className='section-sub';player.insertAdjacentElement('afterend',note)}
-  note.textContent=locked?'🔒 You submitted before the deadline. Your prediction is now locked.':'You have not submitted yet — you can still make and submit your picks for the remaining games.';
+  note.textContent=locked?'🔒 Submitted — your prediction is now locked.':'You have not submitted yet — you can still make and submit your picks for the remaining games.';
 }
 function updateFirstGameCountdown(){
   const el=$('firstGameCountdown');
