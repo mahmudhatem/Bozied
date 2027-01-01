@@ -357,8 +357,18 @@ $('save').onclick=async()=>{
  }
 };
 const STARTING_STANDINGS=[];
+function getOpenExpandKeys(container){
+ return new Set(Array.from(container?.querySelectorAll('details[open][data-expand-key]')||[]).map(el=>el.dataset.expandKey));
+}
+function restoreOpenExpandKeys(container,openKeys){
+ if(!container||!openKeys?.size)return;
+ container.querySelectorAll('details[data-expand-key]').forEach(el=>{
+  if(openKeys.has(el.dataset.expandKey))el.open=true;
+ });
+}
 async function loadSubmissionStatus(){
  const list=$('submissionStatusList');if(!list)return;
+ const openExpandKeys=getOpenExpandKeys(list);
  const statusResult=await sb.rpc('get_daily_submission_status');
  const detailsResult=await sb.rpc('get_daily_submission_details');
  if(statusResult.error){list.innerHTML='<div class="empty">Could not load submissions: '+esc(statusResult.error.message)+'</div>';$('submissionCount').textContent='Unavailable';return}
@@ -379,13 +389,14 @@ async function loadSubmissionStatus(){
   if(p.submitted){
    const gamesHtml=picks.filter(x=>x.predicted_winner).map(x=>'<div class="submission-pick-row"><span>'+esc(x.away_team)+' <span class="muted">vs</span> '+esc(x.home_team)+'</span><strong>اختياري: '+esc(x.predicted_winner)+'</strong></div>').join('');
    const scorer=picks.find(x=>x.top_scorer)?.top_scorer||'غير مسجل';
-   detail='<details class="submission-details"><summary><span>🏀 توقعات المباريات ('+picks.filter(x=>x.predicted_winner).length+')</span><span class="submission-expand-hint">عرض التفاصيل</span></summary><div class="submission-picks">'+(gamesHtml||'<div class="muted">لا توجد توقعات مباريات محفوظة.</div>')+'<div class="submission-scorer">⭐ نجم اليوم: <strong>'+esc(scorer)+'</strong></div></div></details>';
+   detail='<details class="submission-details" data-expand-key="submission:'+encodeURIComponent(key)+'"><summary><span>🏀 توقعات المباريات ('+picks.filter(x=>x.predicted_winner).length+')</span><span class="submission-expand-hint">عرض التفاصيل</span></summary><div class="submission-picks">'+(gamesHtml||'<div class="muted">لا توجد توقعات مباريات محفوظة.</div>')+'<div class="submission-scorer">⭐ نجم اليوم: <strong>'+esc(scorer)+'</strong></div></div></details>';
   }
   return '<div class="submission-entry"><div class="submission-status-row"><div><div class="submission-status-name">'+esc(p.participant_name)+'</div>'+(time?'<span class="submission-status-time">Sent at '+time+' · Cairo</span>':'')+'</div><span class="submission-status-state '+(p.submitted?'done':'wait')+'">'+(p.submitted?'✓ Submitted':'Not submitted')+'</span></div>'+detail+'</div>';
  };
  const visibleParticipants=participants.slice(0,10),remainingParticipants=participants.slice(10);
  list.innerHTML=visibleParticipants.map(renderSubmission).join('')||'<div class="empty">No participants found.</div>';
- if(remainingParticipants.length)list.innerHTML+='<details class="leaderboard-expand" style="grid-column:1 / -1"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingParticipants.length+' more</span></summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px">'+remainingParticipants.map(renderSubmission).join('')+'</div></details>';
+ if(remainingParticipants.length)list.innerHTML+='<details class="leaderboard-expand" data-expand-key="submission-rest" style="grid-column:1 / -1"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingParticipants.length+' more</span></summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px">'+remainingParticipants.map(renderSubmission).join('')+'</div></details>';
+ restoreOpenExpandKeys(list,openExpandKeys);
  $('submissionUpdated').textContent='Live status · '+submitted.length+' submitted · '+(participants.length-submitted.length)+' pending · refreshes automatically'+(detailsResult.error?' · Could not load picks: '+detailsResult.error.message:'');
 }
 async function loadYesterdayMatchResults(){
@@ -404,6 +415,7 @@ async function loadYesterdayMatchResults(){
 }
 async function loadYesterdayResults(){
  const box=$('yesterdayResultsList');if(!box)return;
+ const openExpandKeys=getOpenExpandKeys(box);
  const {data,error}=await sb.rpc('get_previous_day_prediction_results');
  if(error){box.innerHTML='<div class="empty">Could not load yesterday’s results: '+esc(error.message)+'</div>';return}
  const rows=data||[];
@@ -417,7 +429,8 @@ async function loadYesterdayResults(){
  };
  const visiblePeople=people.slice(0,10),remainingPeople=people.slice(10);
  box.innerHTML=visiblePeople.map(renderYesterdayPerson).join('');
- if(remainingPeople.length)box.innerHTML+='<details class="leaderboard-expand" style="grid-column:1 / -1"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingPeople.length+' more</span></summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px">'+remainingPeople.map(renderYesterdayPerson).join('')+'</div></details>';
+ if(remainingPeople.length)box.innerHTML+='<details class="leaderboard-expand" data-expand-key="yesterday-rest" style="grid-column:1 / -1"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingPeople.length+' more</span></summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px">'+remainingPeople.map(renderYesterdayPerson).join('')+'</div></details>';
+ restoreOpenExpandKeys(box,openExpandKeys);
 }
 async function loadLeaderboard(){
  const {data:contest,error:contestError}=await sb.from('contests').select('id').eq('status','open').limit(1).maybeSingle();
@@ -449,7 +462,7 @@ async function loadLeaderboard(){
  const max=merged[0]?.points||1;$('boardCount').textContent=merged.length+' PLAYERS';
  const rankRow=(p,i)=>'<div class="rank-row '+(i===0?'leader-top':'')+'"><div class="rank-no">'+(i===0?'🏆':i===1?'🥈':i===2?'🥉':'#'+(i+1))+'</div><div class="rank-name">'+esc(p.name)+'</div><div class="bar-track"><div class="bar-fill" style="width:'+(p.points/max*100)+'%"></div></div><div class="rank-points">'+p.points+' pts</div></div>';
  $('leaderboard').innerHTML=merged.slice(0,10).map((p,i)=>rankRow(p,i)).join('')||'<div class="empty">No standings available yet.</div>';
- const remaining=merged.slice(10);$('leaderboardRest').innerHTML=remaining.map((p,i)=>rankRow(p,i+10)).join('');$('leaderboardExpand').hidden=remaining.length===0;$('leaderboardExpandCount').textContent=remaining.length?remaining.length+' more':'';$('leaderboardExpandLabel').textContent=ar?'عرض باقي المشاركين':'Show remaining participants';$('leaderboardExpand').open=false;
+ const remaining=merged.slice(10);$('leaderboardRest').innerHTML=remaining.map((p,i)=>rankRow(p,i+10)).join('');$('leaderboardExpand').hidden=remaining.length===0;$('leaderboardExpandCount').textContent=remaining.length?remaining.length+' more':'';$('leaderboardExpandLabel').textContent=ar?'عرض باقي المشاركين':'Show remaining participants';
  const top3=merged.slice(0,3);
  const podium=document.querySelector('.podium');
  const podiumLabels=['2ND PLACE','1ST PLACE','3RD PLACE'];
