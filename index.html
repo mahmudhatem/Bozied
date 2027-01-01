@@ -188,7 +188,9 @@ async function loadExistingPicks(){
  const {data:p}=await sb.from('predictions').select('id,submitted_at').eq('user_id',participantId).eq('contest_id',activeContest.id).eq('game_date',activeDate).maybeSingle();
  hasSubmitted=!!p;
  if(!p){updateSubmitVisibility();return;}
- const status=$('predictionSaveStatus');if(status)status.textContent='✓ Submitted — you can still edit open games until each one starts.';
+ const firstGame=[...games].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+ const firstStarted=!!firstGame&&(new Date(firstGame.starts_at)<=new Date()||firstGame.status!=='scheduled');
+ const status=$('predictionSaveStatus');if(status)status.textContent=firstStarted?'✓ Submitted — your predictions are locked because the first game has started.':'✓ Submitted — you can update your picks until the first game starts.';
  const {data:gp}=await sb.from('game_picks').select('game_id,predicted_winner').eq('prediction_id',p.id);
  (gp||[]).forEach(x=>picks[x.game_id]=x.predicted_winner);
  const {data:pp}=await sb.from('player_picks').select('player_name').eq('prediction_id',p.id).maybeSingle();
@@ -371,7 +373,9 @@ $('save').onclick=async()=>{
  if(error){$('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';say(error.message,true)}else{
   hasSubmitted=true;
   const status=$('predictionSaveStatus');
-  if(status)status.textContent='✓ Submitted successfully. You can edit predictions for games that have not started yet.';
+  const firstGame=[...games].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+  const firstStarted=!!firstGame&&(new Date(firstGame.starts_at)<=new Date()||firstGame.status!=='scheduled');
+  if(status)status.textContent=firstStarted?'✓ Submitted successfully. Your predictions are now locked.':'✓ Submitted successfully. You can update your picks until the first game starts.';
   updateSubmitVisibility();
   await loadExistingPicks();
   await loadSubmissionStatus();
