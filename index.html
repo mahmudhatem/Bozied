@@ -109,16 +109,17 @@ function updateSubmitVisibility(){
  $('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';
 }
 function updateFirstGameCountdown(){
- const el=$('firstGameCountdown');if(!el)return;
- const first=games.filter(g=>g.status==='scheduled'&&new Date(g.starts_at)>new Date()).sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
- if(!first){
-   const deadlinePassed=games.some(g=>new Date(g.starts_at)<=new Date()||g.status!=='scheduled');
-   el.innerHTML=deadlinePassed?'<div style="font-size:13px;color:var(--muted);font-weight:800;letter-spacing:1px">PREDICTION DEADLINE</div><div style="font-size:clamp(24px,4vw,34px);font-weight:950;color:#f87171">DEADLINE PASSED</div><div class="section-sub">The first game has already started. Predictions are closed.</div>':'<div style="font-weight:850">No upcoming games</div>';
+  const el=$('firstGameCountdown');if(!el)return;
+  const first=[...games].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+  if(!first){el.innerHTML='<div style="font-weight:850">No games scheduled</div>';return}
+  const ms=new Date(first.starts_at)-new Date();
+  if(ms<=0||first.status!=='scheduled'){
+   el.innerHTML='<div style="font-size:13px;color:var(--muted);font-weight:800;letter-spacing:1px">PREDICTION DEADLINE</div><div style="font-size:clamp(24px,4vw,34px);font-weight:950;color:#f87171">DEADLINE PASSED</div><div class="section-sub">The first game has started. Predictions are closed for today.</div>';
    return;
   }
- const ms=new Date(first.starts_at)-new Date(),h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);
- const localTime=new Date(first.starts_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});
- el.innerHTML='<div style="font-size:12px;color:var(--muted);font-weight:700">FIRST GAME STARTS IN</div><div style="font-size:clamp(25px,4vw,38px);font-weight:950;letter-spacing:1px;color:var(--gold);font-variant-numeric:tabular-nums">'+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'</div><div class="section-sub">Your local time · '+localTime+'</div>';
+  const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),sec=Math.floor(ms%60000/1000);
+  const localTime=new Date(first.starts_at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});
+  el.innerHTML='<div style="font-size:12px;color:var(--muted);font-weight:700">FIRST GAME STARTS IN</div><div style="font-size:clamp(25px,4vw,38px);font-weight:950;letter-spacing:1px;color:var(--gold);font-variant-numeric:tabular-nums">'+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0')+'</div><div class="section-sub">Your local time · '+localTime+'</div>';
 }
 function renderGames(){
  if(countdownInterval)clearInterval(countdownInterval);
