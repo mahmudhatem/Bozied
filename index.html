@@ -353,7 +353,7 @@ async function loadSubmissionStatus(){
  };
  const visibleParticipants=participants.slice(0,10),remainingParticipants=participants.slice(10);
  list.innerHTML=visibleParticipants.map(renderSubmission).join('')||'<div class="empty">No participants found.</div>';
- if(remainingParticipants.length)list.innerHTML+='<details class="leaderboard-expand"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingParticipants.length+' more</span></summary>'+remainingParticipants.map(renderSubmission).join('')+'</details>';
+ if(remainingParticipants.length)list.innerHTML+='<details class="leaderboard-expand" style="grid-column:1 / -1"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingParticipants.length+' more</span></summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px">'+remainingParticipants.map(renderSubmission).join('')+'</div></details>';
  $('submissionUpdated').textContent='Live status · '+submitted.length+' submitted · '+(participants.length-submitted.length)+' pending · refreshes automatically'+(detailsResult.error?' · Could not load picks: '+detailsResult.error.message:'');
 }
 async function loadYesterdayMatchResults(){
@@ -385,7 +385,7 @@ async function loadYesterdayResults(){
  };
  const visiblePeople=people.slice(0,10),remainingPeople=people.slice(10);
  box.innerHTML=visiblePeople.map(renderYesterdayPerson).join('');
- if(remainingPeople.length)box.innerHTML+='<details class="leaderboard-expand"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingPeople.length+' more</span></summary>'+remainingPeople.map(renderYesterdayPerson).join('')+'</details>';
+ if(remainingPeople.length)box.innerHTML+='<details class="leaderboard-expand" style="grid-column:1 / -1"><summary><span>'+(ar?'عرض باقي المشاركين':'Show remaining participants')+'</span><span class="expand-count">'+remainingPeople.length+' more</span></summary><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px 12px">'+remainingPeople.map(renderYesterdayPerson).join('')+'</div></details>';
 }
 async function loadLeaderboard(){
  const {data:contest,error:contestError}=await sb.from('contests').select('id').eq('status','open').limit(1).maybeSingle();
