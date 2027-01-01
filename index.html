@@ -123,9 +123,23 @@ function updateSubmitVisibility(){
  $('save').hidden=!complete;
  $('save').textContent=hasSubmitted?'Update my predictions':'Submit daily predictions';
 }
+function updatePlayerPickLock(firstGame){
+  const player=$('player');if(!player)return;
+  const locked=!!firstGame&&(new Date(firstGame.starts_at)<=new Date()||firstGame.status!=='scheduled');
+  player.readOnly=locked;
+  player.setAttribute('aria-readonly',String(locked));
+  player.style.opacity=locked?'.62':'1';
+  player.style.cursor=locked?'not-allowed':'text';
+  player.title=locked?'Top Scorer is locked because the first game has started.':'You can edit Top Scorer until the first game starts.';
+  let note=$('playerLockNotice');
+  if(!note){note=document.createElement('p');note.id='playerLockNotice';note.className='section-sub';player.insertAdjacentElement('afterend',note)}
+  note.textContent=locked?'🔒 Top Scorer is locked — the first game has started.':'You can change your Top Scorer pick until the first game starts.';
+}
 function updateFirstGameCountdown(){
-  const el=$('firstGameCountdown');if(!el)return;
+  const el=$('firstGameCountdown');
   const first=[...games].sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0];
+  updatePlayerPickLock(first);
+  if(!el)return;
   if(!first){el.innerHTML='<div style="font-weight:850">No games scheduled</div>';return}
   const ms=new Date(first.starts_at)-new Date();
   if(ms<=0||first.status!=='scheduled'){
@@ -477,7 +491,7 @@ async function loadLeaderboard(){
  const boardError=profilesResult.error||scoresResult.error;
  $('boardNote').textContent=boardError?'Some live standings data could not be loaded.':'All '+profiles.length+' registered participants · live points update when official scores are calculated.';
 }
-$('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);
+$('save').hidden=true;$('player').addEventListener('input',updateSubmitVisibility);updatePlayerPickLock(games.slice().sort((a,b)=>new Date(a.starts_at)-new Date(b.starts_at))[0]);
 sb.auth.onAuthStateChange(()=>setTimeout(refreshAuth,0));
 const remembered=localStorage.getItem('bozeid-selected-name');if(remembered){chosenName=remembered;$('selectedName').textContent=remembered;$('nameMessage').textContent='Previously selected: '+remembered+' — confirm to continue.';}
 document.querySelectorAll(".expand-action").forEach(btn=>btn.addEventListener("click",()=>{const target=$(btn.dataset.expandTarget);if(!target)return;const open=btn.dataset.expandMode==="open";target.querySelectorAll("details").forEach(item=>{item.open=open});}));
