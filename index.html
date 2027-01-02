@@ -83,9 +83,9 @@
  <p class="section-sub" id="standingsUpdated">Standings update automatically.</p>
 </section>
 <section class="card data-page injury-page" id="injuryReportsPage" hidden>
- <div class="section-head"><div><h2>🏥 Injury Report</h2><p class="section-sub">ESPN NBA injury feed · Latest available update</p></div><button class="lang" id="refreshInjuries">↻ Refresh</button></div>
- <div class="injury-live-status"><span class="injury-live-dot"></span><strong>ESPN INJURY FEED</strong><span id="injuryUpdated" class="section-sub">Loading latest report…</span></div>
- <div id="injuryReportsList"><div class="empty">Loading official NBA injury reports…</div></div>
+ <div class="section-head"><div><h2>🏥 Injury Report</h2><p class="section-sub">Player availability for today’s games · NBA official report source</p></div><button class="lang" id="refreshInjuries">↻ Refresh</button></div>
+ <div class="injury-live-status"><span id="injuryUpdated" class="section-sub">Loading latest report…</span></div>
+ <div id="injuryReportsList"><div class="empty">Loading today’s player availability…</div></div>
 </section>
 <section class="card data-page" id="teamSchedulePage" hidden>
  <div class="section-head"><div><h2>Team Schedule</h2><p class="section-sub">The next five games for any NBA team.</p></div><button class="lang" id="refreshSchedule">↻ Refresh</button></div>
@@ -609,78 +609,69 @@ async function loadTeamSchedule(){
 
 async function loadInjuryReports(){
  const box=$('injuryReportsList');if(!box)return;
- const arText=(en,ar)=>ar?ar:en;
- const statusLabel=(status)=>{
-  const raw=String(status||'').toLowerCase();
-  if(/out|inactive/.test(raw))return ar?'خارج المباراة':'OUT';
-  if(/doubtful/.test(raw))return ar?'احتمال ضعيف للمشاركة':'DOUBTFUL';
-  if(/questionable|game.?time|decision/.test(raw))return ar?'قرار وقت المباراة':'GAME-TIME DECISION';
-  if(/probable/.test(raw))return ar?'مرجح للمشاركة':'PROBABLE';
-  if(/available|active/.test(raw))return ar?'متاح':'AVAILABLE';
+ const statusLabel=status=>{
+  const v=String(status||'').toLowerCase();
+  if(v==='out')return ar?'خارج المباراة':'OUT';
+  if(v==='questionable')return ar?'مشاركته محل شك':'QUESTIONABLE';
+  if(v==='doubtful')return ar?'احتمال ضعيف للمشاركة':'DOUBTFUL';
+  if(v==='probable')return ar?'مرجح للمشاركة':'PROBABLE';
+  if(v==='available')return ar?'متاح':'AVAILABLE';
+  if(/game.time decision|day.to.day/.test(v))return ar?'قرار وقت المباراة':'GAME-TIME DECISION';
   return status|| (ar?'غير محدد':'NOT LISTED');
  };
- const shortReason=(v)=>{
-  const x=String(v||'').trim();
-  if(!x)return '';
-  if(!ar)return x;
-  return x.replace(/Injury\/Illness\s*-\s*/i,'إصابة - ')
-   .replace(/Left /g,'في الجهة اليسرى ')
-   .replace(/Right /g,'في الجهة اليمنى ')
-   .replace(/Knee/g,'الركبة').replace(/Ankle/g,'الكاحل').replace(/Foot/g,'القدم')
-   .replace(/Hamstring/g,'عضلة خلف الفخذ').replace(/Groin/g,'أعلى الفخذ')
-   .replace(/Back/g,'الظهر').replace(/Wrist/g,'الرسغ').replace(/Shoulder/g,'الكتف')
-   .replace(/Hip/g,'الورك').replace(/Illness/g,'وعكة صحية').replace(/Injury/g,'إصابة')
-   .replace(/Management/g,'إدارة أحمال').replace(/Strain/g,'شد عضلي');
+ const normalize=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const nickname=v=>String(v||'').trim().split(/\s+/).pop().toLowerCase();
+ const translateReason=v=>{
+  let x=String(v||'').trim();if(!ar)return x;
+  return x.replace(/Right /gi,'في الجهة اليمنى ').replace(/Left /gi,'في الجهة اليسرى ')
+   .replace(/Knee/gi,'الركبة').replace(/Ankle/gi,'الكاحل').replace(/Foot/gi,'القدم')
+   .replace(/Hamstring/gi,'عضلة خلف الفخذ').replace(/Groin/gi,'أعلى الفخذ')
+   .replace(/Back/gi,'الظهر').replace(/Wrist/gi,'الرسغ').replace(/Shoulder/gi,'الكتف')
+   .replace(/Hip/gi,'الورك').replace(/Illness/gi,'وعكة صحية').replace(/Injury Management/gi,'إدارة إصابة')
+   .replace(/Injury/gi,'إصابة').replace(/Strain/gi,'شد عضلي').replace(/Sprain/gi,'التواء')
+   .replace(/Soreness/gi,'آلام');
  };
- box.innerHTML='<div class="empty">'+(ar?'جاري تحميل مباريات اليوم وحالة اللاعبين…':'Loading today’s games and player status…')+'</div>';
+ box.innerHTML='<div class="empty">'+(ar?'جاري تحميل مباريات اليوم وحالات اللاعبين…':'Loading today’s games and player statuses…')+'</div>';
  try{
   const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).replace(/-/g,'');
-  const [scoreRes,injRes]=await Promise.all([
+  const [scoreRes,injuryResult]=await Promise.all([
    fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+date+'&limit=100'),
-   fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries')
+   sb.functions.invoke('nba-injury-sync',{method:'GET'})
   ]);
-  if(!scoreRes.ok)throw new Error('Today’s NBA schedule is unavailable ('+scoreRes.status+')');
-  if(!injRes.ok)throw new Error('ESPN injury feed unavailable ('+injRes.status+')');
-  const [score,inj]=await Promise.all([scoreRes.json(),injRes.json()]);
-  const events=score.events||[];
-  const teamRows=inj.items||inj.teams||[];
-  const injuryByTeam={};
-  teamRows.forEach(t=>{
-   const abbr=t.team?.abbreviation||t.abbreviation||'';
-   const teamName=t.team?.displayName||t.displayName||t.name||abbr;
-   const list=t.injuries||[];
-   injuryByTeam[abbr]=list.map(v=>{
-    const athlete=v.athlete||{};
-    const statusObj=v.status||v.statusType||v.availability||'';
-    const status=typeof statusObj==='string'?statusObj:(statusObj.description||statusObj.name||statusObj.type||'');
-    const details=v.details||{};
-    const type=v.type||{};
-    return {name:athlete.displayName||athlete.fullName||athlete.name||v.playerName||'Player',status,reason:v.shortComment||v.longComment||v.comment||details.detail||details.type||type.description||v.description||'',teamName};
-   }).filter(x=>x.name!=='Player');
-  });
+  if(!scoreRes.ok)throw new Error('NBA schedule unavailable ('+scoreRes.status+')');
+  if(injuryResult.error)throw injuryResult.error;
+  const feed=injuryResult.data;
+  if(!feed?.ok||!Array.isArray(feed.rows))throw new Error(feed?.error||'Injury report unavailable');
+  const score=await scoreRes.json(),events=score.events||[],injuries=feed.rows;
   const statusClass=v=>String(v||'').toLowerCase().replace(/[^a-z]/g,'');
   const matchupHtml=events.map(ev=>{
-   const comp=ev.competitions?.[0];const competitors=comp?.competitors||[];
+   const comp=ev.competitions?.[0],competitors=comp?.competitors||[];
    if(competitors.length<2)return '';
    const home=competitors.find(x=>x.homeAway==='home')||competitors[0];
    const away=competitors.find(x=>x.homeAway==='away')||competitors[1];
    const matchup=(away.team?.abbreviation||'')+' @ '+(home.team?.abbreviation||'');
-   const gameTeams=[away,home];
-   const teamHtml=gameTeams.map(c=>{
-    const abbr=c.team?.abbreviation||'';
-    const teamName=c.team?.displayName||c.team?.name||abbr;
-    const players=injuryByTeam[abbr]||[];
-    const rows=players.length?players.map(p=>'<div class="injury-player"><div><div class="injury-player-name">'+esc(p.name)+'</div>'+(p.reason?'<div class="injury-reason">'+esc(shortReason(p.reason))+'</div>':'')+'</div><span class="injury-status '+statusClass(p.status)+'">'+esc(statusLabel(p.status))+'</span></div>').join(''):'<div class="injury-no-players">'+(ar?'لا توجد حالات إصابة مسجلة لهذا الفريق':'No injury designations reported for this team')+'</div>';
-    return '<div class="injury-team-card"><div class="injury-team-name">'+esc(ar?(c.team?.shortDisplayName||teamName):teamName)+'</div>'+rows+'</div>';
+   const teamHtml=[away,home].map(c=>{
+    const teamName=c.team?.displayName||c.team?.name||c.team?.abbreviation||'';
+    const opponent=c===home?away:home;
+    const oppNick=nickname(opponent.team?.shortDisplayName||opponent.team?.name||opponent.team?.displayName);
+    const rows=injuries.filter(p=>{
+     const sameTeam=normalize(p.team_name)===normalize(teamName)||normalize(teamName).includes(normalize(p.team_name))||normalize(p.team_name).includes(normalize(teamName));
+     const game=String(p.game||'').toLowerCase();
+     const sameGame=game.includes(oppNick);
+     return sameTeam&&sameGame;
+    });
+    const playerHtml=rows.length?rows.map(p=>'<div class="injury-player"><div><div class="injury-player-name">'+esc(p.player_name)+'</div>'+(p.reason?'<div class="injury-reason">'+esc(translateReason(p.reason))+'</div>':'')+'</div><span class="injury-status '+statusClass(p.status)+'">'+esc(statusLabel(p.status))+'</span></div>').join(''):'<div class="injury-no-players">'+(ar?'لا توجد حالات مسجلة لهذا الفريق في التقرير الحالي':'No designations listed for this team in the current report')+'</div>';
+    return '<div class="injury-team-card"><div class="injury-team-name">'+esc(ar?(c.team?.shortDisplayName||teamName):teamName)+'</div>'+playerHtml+'</div>';
    }).join('');
    const time=ev.date?new Intl.DateTimeFormat(ar?'ar-EG':'en-US',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}).format(new Date(ev.date)):'';
    return '<div class="injury-game-card"><div class="injury-matchup">'+esc(ar?(away.team?.shortDisplayName||away.team?.displayName||'')+' ضد '+(home.team?.shortDisplayName||home.team?.displayName||''):matchup)+'</div><div class="injury-game-time">'+(ar?'موعد المباراة':'Game time')+': '+esc(time)+' · '+(ar?'بتوقيت القاهرة':'Cairo time')+'</div>'+teamHtml+'</div>';
   }).join('');
-  $('injuryUpdated').textContent=(ar?'مباريات اليوم':'Today’s games')+' · '+new Date().toLocaleString(ar?'ar-EG':'en-US');
-  box.innerHTML=matchupHtml||'<div class="empty">'+(ar?'لا توجد مباريات في جدول اليوم حسب تاريخ الـNBA الرسمي.':'No games scheduled for today on the official NBA game date.')+'</div>';
+  const stamp=feed.updated_at?new Date(feed.updated_at):new Date();
+  $('injuryUpdated').textContent=(ar?'آخر تحديث: ':'Last updated: ')+stamp.toLocaleString(ar?'ar-EG':'en-US');
+  box.innerHTML=matchupHtml||'<div class="empty">'+(ar?'لا توجد مباريات في جدول اليوم حسب تاريخ الـNBA الرسمي.':'No games scheduled for today on the NBA official game date.')+'</div>';
  }catch(e){
-  $('injuryUpdated').textContent=ar?'تعذر تحديث التقرير':'Could not refresh injury report';
-  box.innerHTML='<div class="empty">'+esc(e.message)+(ar?' · حاول التحديث مرة أخرى.':' · Please try again.')+'</div>';
+  $('injuryUpdated').textContent=ar?'تعذر تحديث التقرير':'Report could not be updated';
+  box.innerHTML='<div class="empty">'+(ar?'تعذر تحميل تقرير الإصابات: ':'Could not load injury report: ')+esc(e.message||String(e))+'</div>';
  }
 }
 function initSportsTabs(){
