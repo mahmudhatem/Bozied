@@ -615,7 +615,7 @@ async function loadInjuryReports(){
   $('injuryUpdated').textContent='Report checked '+new Date(data.updated_at||Date.now()).toLocaleString()+(data.cached?' · cached':' · latest source');
   if(!rows.length){box.innerHTML='<div class="empty">No player injury entries were found in the latest official report.</div>';return}
   const groups={};
-  rows.forEach(x=>{const key=x.matchup||'Other games';(groups[key]??={}).[x.team_name]=(groups[key]?.[x.team_name]||[]).concat(x)});
+  rows.forEach(x=>{const key=x.matchup||'Other games';if(!groups[key])groups[key]={};if(!groups[key][x.team_name])groups[key][x.team_name]=[];groups[key][x.team_name].push(x)});
   const statusClass=v=>String(v||'').toLowerCase().replace(/[^a-z]/g,'');
   box.innerHTML=Object.entries(groups).map(([matchup,teams])=>'<div class="injury-matchup">'+esc(matchup)+'</div>'+Object.entries(teams).map(([team,players])=>'<div class="injury-team-card"><div class="injury-team-name">'+esc(team)+'</div>'+players.map(p=>'<div class="injury-player"><div><div class="injury-player-name">'+esc(p.player_name)+'</div>'+(p.reason?'<div class="injury-reason">'+esc(p.reason)+'</div>':'')+'</div><span class="injury-status '+statusClass(p.status)+'">'+esc(String(p.status||'').toUpperCase())+'</span></div>').join('')+'</div>').join('')).join('');
  }catch(e){$('injuryUpdated').textContent='Unable to refresh right now';box.innerHTML='<div class="empty">'+esc(e.message||'Injury report unavailable')+'</div>'}
