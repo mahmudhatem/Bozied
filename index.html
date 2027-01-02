@@ -47,7 +47,7 @@
 <button class="main-tab active" data-tab="predictions">🏀 Predictions</button>
 <button class="main-tab" data-tab="standings">📊 NBA Standings</button>
 <button class="main-tab" data-tab="schedule">📅 Team Schedule</button>
-<button class="main-tab injury-main-tab" data-tab="injury">🧰 Injury Report <span class="injury-tab-light" aria-hidden="true"></span></button>
+<button class="main-tab injury-main-tab" data-tab="injury">🧰 Injury Report </button>
 </nav>
 <div class="dashboard-layout">
 
@@ -622,12 +622,12 @@ async function loadInjuryReports(){
  const normalize=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
  const nickname=v=>String(v||'').trim().split(/\s+/).pop().toLowerCase();
  const translateReason=v=>{
-  let x=String(v||'').trim();if(!ar)return x;
+  let x=String(v||'').trim().replace(/^Injury\\/Illness\\s*-\\s*/i,'').replace(/\\s+Listed\\s+Q\\s+.*$/i,'').replace(/\\s+Team Qs played.*$/i,'').replace(/\\s+played\\s+\\d+.*$/i,'').trim();if(!ar)return x;
   return x.replace(/Right /gi,'في الجهة اليمنى ').replace(/Left /gi,'في الجهة اليسرى ')
    .replace(/Knee/gi,'الركبة').replace(/Ankle/gi,'الكاحل').replace(/Foot/gi,'القدم')
    .replace(/Hamstring/gi,'عضلة خلف الفخذ').replace(/Groin/gi,'أعلى الفخذ')
    .replace(/Back/gi,'الظهر').replace(/Wrist/gi,'الرسغ').replace(/Shoulder/gi,'الكتف')
-   .replace(/Hip/gi,'الورك').replace(/Illness/gi,'وعكة صحية').replace(/Injury Management/gi,'إدارة إصابة')
+   .replace(/Hip/gi,'الورك').replace(/Illness/gi,'وعكة صحية').replace(/Injury Management/gi,'')
    .replace(/Injury/gi,'إصابة').replace(/Strain/gi,'شد عضلي').replace(/Sprain/gi,'التواء')
    .replace(/Soreness/gi,'آلام');
  };
