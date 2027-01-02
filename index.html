@@ -452,8 +452,8 @@ async function loadYesterdayResults(){
  if(summary){
   const pointGroups={};
   people.forEach(p=>{const pts=Number(p.gamePoints)||0;if(pts>0)pointGroups[pts]=(pointGroups[pts]||0)+1});
-  const cards=Object.entries(pointGroups).sort((a,b)=>Number(b[0])-Number(a[0])).map(([pts,count])=>'<div class="yesterday-score-stat"><span>حصلوا على '+pts+' نقطة</span><strong>'+count+' مشترك</strong></div>');
-  summary.innerHTML=cards.join('')||'<div class="empty">لم يتم توزيع نقاط توقعات المباريات اليوم.</div>';
+  const cards=['<div class="yesterday-score-stat"><span>إجمالي المشتركين اللي عملوا Submit</span><strong>'+people.length+' مشترك</strong></div>',...Object.entries(pointGroups).sort((a,b)=>Number(b[0])-Number(a[0])).map(([pts,count])=>'<div class="yesterday-score-stat"><span>حصلوا على '+pts+' نقطة</span><strong>'+count+' مشترك</strong></div>')];
+  summary.innerHTML=cards.join('');
  }
  const renderYesterdayPerson=p=>{
   const rowsHtml=p.picks.filter(x=>x.predicted_winner).map(x=>{const ok=x.predicted_winner===x.winner_team;return '<div class="submission-pick-row"><span>'+esc(x.away_team)+' vs '+esc(x.home_team)+'</span><strong class="'+(ok?'pick-correct':'pick-wrong')+'">'+(ok?'✓ ':'✕ ')+esc(x.predicted_winner)+'</strong></div>'}).join('');
