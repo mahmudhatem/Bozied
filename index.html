@@ -36,6 +36,8 @@
 .injury-matchup{margin:18px 0 10px;color:#f5bd4f;font-weight:900;font-size:15px}.injury-team-card{border:1px solid #293650;background:#0c1423;border-radius:13px;padding:13px;margin:9px 0}.injury-team-name{font-weight:850;margin-bottom:8px}.injury-player{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #293650}.injury-player:first-of-type{border-top:0}.injury-player-name{font-weight:700}.injury-reason{font-size:11px;color:var(--muted);margin-top:2px}.injury-status{font-size:11px;font-weight:900;white-space:nowrap;border-radius:20px;padding:5px 9px}.injury-status.out{background:#4a1c27;color:#ff9ba5}.injury-status.questionable{background:#493719;color:#fbd38d}.injury-status.doubtful{background:#452b19;color:#fdba74}.injury-status.probable{background:#153b30;color:#86efac}.injury-status.available{background:#153b30;color:#86efac}
 @media(max-width:600px){.injury-player{align-items:flex-start}.injury-status{font-size:10px}}@media(max-width:800px){.fixture-table{min-width:980px}.fixture-table th:first-child{min-width:165px}}
 
+
+.injury-game-card{margin:16px 0;padding:16px;border:1px solid #344666;border-radius:16px;background:#0d1728}.injury-game-time{font-size:12px;color:var(--muted);margin:-7px 0 10px}.injury-no-players{font-size:12px;color:var(--muted);padding:10px 0}.injury-team-card{margin-top:10px;padding:12px;border:1px solid #293650;border-radius:12px;background:#111a2b}.injury-team-name{font-weight:850;color:var(--gold);margin-bottom:5px}.injury-player{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #293650}.injury-player-name{font-weight:750;font-size:14px}.injury-reason{font-size:11px;color:var(--muted);margin-top:2px}.injury-status{font-size:10px;font-weight:900;text-align:center;padding:5px 8px;border-radius:7px;background:#26344b;white-space:normal;max-width:145px}.injury-status.out{background:#4a2029;color:#ff9aa3}.injury-status.questionable,.injury-status.gametimecision{background:#49391c;color:#f8d27b}.injury-status.available,.injury-status.probable{background:#173c32;color:#80e3b5}@media(max-width:600px){.injury-player{align-items:flex-start}.injury-status{max-width:120px}}
 </style>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6569992713388563" crossorigin="anonymous"></script>
 </head>
@@ -607,30 +609,78 @@ async function loadTeamSchedule(){
 
 async function loadInjuryReports(){
  const box=$('injuryReportsList');if(!box)return;
- const renderRows=(rows,stamp,sourceNote)=>{
-  rows=(rows||[]).filter(x=>x.player_name);
-  $('injuryUpdated').textContent=(stamp?'Report data · '+new Date(stamp).toLocaleString():'No report timestamp available')+(sourceNote?' · '+sourceNote:'');
-  if(!rows.length){box.innerHTML='<div class="empty">No player injury entries are currently available in the saved NBA report.</div>';return}
-  const groups={};
-  rows.forEach(x=>{const key=x.matchup||'Other games';if(!groups[key])groups[key]={};if(!groups[key][x.team_name])groups[key][x.team_name]=[];groups[key][x.team_name].push(x)});
-  const statusClass=v=>String(v||'').toLowerCase().replace(/[^a-z]/g,'');
-  box.innerHTML=Object.entries(groups).map(([matchup,teams])=>'<div class="injury-matchup">'+esc(matchup)+'</div>'+Object.entries(teams).map(([team,players])=>'<div class="injury-team-card"><div class="injury-team-name">'+esc(team)+'</div>'+players.map(p=>'<div class="injury-player"><div><div class="injury-player-name">'+esc(p.player_name)+'</div>'+(p.reason?'<div class="injury-reason">'+esc(p.reason)+'</div>':'')+'</div><span class="injury-status '+statusClass(p.status)+'">'+esc(String(p.status||'').toUpperCase())+'</span></div>').join('')+'</div>').join('')).join('');
+ const arText=(en,ar)=>ar?ar:en;
+ const statusLabel=(status)=>{
+  const raw=String(status||'').toLowerCase();
+  if(/out|inactive/.test(raw))return ar?'خارج المباراة':'OUT';
+  if(/doubtful/.test(raw))return ar?'احتمال ضعيف للمشاركة':'DOUBTFUL';
+  if(/questionable|game.?time|decision/.test(raw))return ar?'قرار وقت المباراة':'GAME-TIME DECISION';
+  if(/probable/.test(raw))return ar?'مرجح للمشاركة':'PROBABLE';
+  if(/available|active/.test(raw))return ar?'متاح':'AVAILABLE';
+  return status|| (ar?'غير محدد':'NOT LISTED');
  };
- box.innerHTML='<div class="empty">Loading saved injury report…</div>';
- const saved=await sb.from('nba_injury_reports').select('*').order('updated_at',{ascending:false}).order('team_name').order('player_name').limit(300);
- if(!saved.error&&saved.data?.length)renderRows(saved.data,saved.data[0].updated_at,'saved report');
+ const shortReason=(v)=>{
+  const x=String(v||'').trim();
+  if(!x)return '';
+  if(!ar)return x;
+  return x.replace(/Injury\/Illness\s*-\s*/i,'إصابة - ')
+   .replace(/Left /g,'في الجهة اليسرى ')
+   .replace(/Right /g,'في الجهة اليمنى ')
+   .replace(/Knee/g,'الركبة').replace(/Ankle/g,'الكاحل').replace(/Foot/g,'القدم')
+   .replace(/Hamstring/g,'عضلة خلف الفخذ').replace(/Groin/g,'أعلى الفخذ')
+   .replace(/Back/g,'الظهر').replace(/Wrist/g,'الرسغ').replace(/Shoulder/g,'الكتف')
+   .replace(/Hip/g,'الورك').replace(/Illness/g,'وعكة صحية').replace(/Injury/g,'إصابة')
+   .replace(/Management/g,'إدارة أحمال').replace(/Strain/g,'شد عضلي');
+ };
+ box.innerHTML='<div class="empty">'+(ar?'جاري تحميل مباريات اليوم وحالة اللاعبين…':'Loading today’s games and player status…')+'</div>';
  try{
-  const {data,error}=await sb.functions.invoke('nba-injury-sync',{method:'GET'});
-  if(error)throw error;
-  if(!data?.ok)throw new Error(data?.error||'Official NBA report is temporarily unavailable.');
-  renderRows(data.rows,data.updated_at,data.cached?'saved report':'official source refreshed');
+  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()).replace(/-/g,'');
+  const [scoreRes,injRes]=await Promise.all([
+   fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+date+'&limit=100'),
+   fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries')
+  ]);
+  if(!scoreRes.ok)throw new Error('Today’s NBA schedule is unavailable ('+scoreRes.status+')');
+  if(!injRes.ok)throw new Error('ESPN injury feed unavailable ('+injRes.status+')');
+  const [score,inj]=await Promise.all([scoreRes.json(),injRes.json()]);
+  const events=score.events||[];
+  const teamRows=inj.items||inj.teams||[];
+  const injuryByTeam={};
+  teamRows.forEach(t=>{
+   const abbr=t.team?.abbreviation||t.abbreviation||'';
+   const teamName=t.team?.displayName||t.displayName||t.name||abbr;
+   const list=t.injuries||[];
+   injuryByTeam[abbr]=list.map(v=>{
+    const athlete=v.athlete||{};
+    const statusObj=v.status||v.statusType||v.availability||'';
+    const status=typeof statusObj==='string'?statusObj:(statusObj.description||statusObj.name||statusObj.type||'');
+    const details=v.details||{};
+    const type=v.type||{};
+    return {name:athlete.displayName||athlete.fullName||athlete.name||v.playerName||'Player',status,reason:v.shortComment||v.longComment||v.comment||details.detail||details.type||type.description||v.description||'',teamName};
+   }).filter(x=>x.name!=='Player');
+  });
+  const statusClass=v=>String(v||'').toLowerCase().replace(/[^a-z]/g,'');
+  const matchupHtml=events.map(ev=>{
+   const comp=ev.competitions?.[0];const competitors=comp?.competitors||[];
+   if(competitors.length<2)return '';
+   const home=competitors.find(x=>x.homeAway==='home')||competitors[0];
+   const away=competitors.find(x=>x.homeAway==='away')||competitors[1];
+   const matchup=(away.team?.abbreviation||'')+' @ '+(home.team?.abbreviation||'');
+   const gameTeams=[away,home];
+   const teamHtml=gameTeams.map(c=>{
+    const abbr=c.team?.abbreviation||'';
+    const teamName=c.team?.displayName||c.team?.name||abbr;
+    const players=injuryByTeam[abbr]||[];
+    const rows=players.length?players.map(p=>'<div class="injury-player"><div><div class="injury-player-name">'+esc(p.name)+'</div>'+(p.reason?'<div class="injury-reason">'+esc(shortReason(p.reason))+'</div>':'')+'</div><span class="injury-status '+statusClass(p.status)+'">'+esc(statusLabel(p.status))+'</span></div>').join(''):'<div class="injury-no-players">'+(ar?'لا توجد حالات إصابة مسجلة لهذا الفريق':'No injury designations reported for this team')+'</div>';
+    return '<div class="injury-team-card"><div class="injury-team-name">'+esc(ar?(c.team?.shortDisplayName||teamName):teamName)+'</div>'+rows+'</div>';
+   }).join('');
+   const time=ev.date?new Intl.DateTimeFormat(ar?'ar-EG':'en-US',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit'}).format(new Date(ev.date)):'';
+   return '<div class="injury-game-card"><div class="injury-matchup">'+esc(ar?(away.team?.shortDisplayName||away.team?.displayName||'')+' ضد '+(home.team?.shortDisplayName||home.team?.displayName||''):matchup)+'</div><div class="injury-game-time">'+(ar?'موعد المباراة':'Game time')+': '+esc(time)+' · '+(ar?'بتوقيت القاهرة':'Cairo time')+'</div>'+teamHtml+'</div>';
+  }).join('');
+  $('injuryUpdated').textContent=(ar?'مباريات اليوم':'Today’s games')+' · '+new Date().toLocaleString(ar?'ar-EG':'en-US');
+  box.innerHTML=matchupHtml||'<div class="empty">'+(ar?'لا توجد مباريات في جدول اليوم حسب تاريخ الـNBA الرسمي.':'No games scheduled for today on the official NBA game date.')+'</div>';
  }catch(e){
-  if(saved.data?.length){
-   $('injuryUpdated').textContent='Showing last saved official report · refresh unavailable';
-  }else{
-   $('injuryUpdated').textContent='Official report is temporarily unavailable';
-   box.innerHTML='<div class="empty">Could not load the NBA injury report right now. Please try again shortly.</div>';
-  }
+  $('injuryUpdated').textContent=ar?'تعذر تحديث التقرير':'Could not refresh injury report';
+  box.innerHTML='<div class="empty">'+esc(e.message)+(ar?' · حاول التحديث مرة أخرى.':' · Please try again.')+'</div>';
  }
 }
 function initSportsTabs(){
