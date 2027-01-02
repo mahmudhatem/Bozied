@@ -336,7 +336,7 @@ $('editName').onclick=()=>{ $('newName').value=chosenName; $('selectedName').tex
 let signupEmailVerified=false;
 $('sendSignupCode').onclick=async()=>{
  const email=$('signupEmail').value.trim().toLowerCase();
- if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){ $('nameMessage').textContent='Enter a valid email address first.';$('nameMessage').style.color='#ff8992';return; }
+ if(!email||!/^\S+@\S+\\.\S+$/.test(email)){ $('nameMessage').textContent='Enter a valid email address first.';$('nameMessage').style.color='#ff8992';return; }
  const btn=$('sendSignupCode');btn.disabled=true;
  try{
   const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
@@ -354,8 +354,8 @@ $('confirmName').onclick=async()=>{
  const token=$('signupOtp').value.trim();
  if(!name){$('nameMessage').textContent='Please enter your name first.';$('nameMessage').style.color='#ff8992';return}
  if(name.length<2||name.length>40){$('nameMessage').textContent='Name must be between 2 and 40 characters.';$('nameMessage').style.color='#ff8992';return}
- if(!email||!/^\\S+@\\S+\\.\\S+$/.test(email)){ $('nameMessage').textContent='A valid email address is required.';$('nameMessage').style.color='#ff8992';return; }
- if(!/^\\d{6}$/.test(token)){ $('nameMessage').textContent='Verify your email using the 6-digit code sent to you.';$('nameMessage').style.color='#ff8992';return; }
+ if(!email||!/^\S+@\S+\\.\S+$/.test(email)){ $('nameMessage').textContent='A valid email address is required.';$('nameMessage').style.color='#ff8992';return; }
+ if(!/^\d{6}$/.test(token)){ $('nameMessage').textContent='Verify your email using the 6-digit code sent to you.';$('nameMessage').style.color='#ff8992';return; }
  const btn=$('confirmName');btn.disabled=true;btn.textContent='Verifying…';
  try{
   const {data,error}=await sb.auth.verifyOtp({email,token,type:'email'});
