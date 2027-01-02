@@ -450,18 +450,9 @@ async function loadYesterdayResults(){
  $('yesterdayCount').textContent=people.length+' participants';
  const summary=$('yesterdayScoringSummary');
  if(summary){
-  const perfect=people.filter(p=>p.total>0&&p.correct===p.total);
   const pointGroups={};
   people.forEach(p=>{const pts=Number(p.gamePoints)||0;if(pts>0)pointGroups[pts]=(pointGroups[pts]||0)+1});
-  const cards=[];
-  if(perfect.length){
-   const byPerfectPoints={};
-   perfect.forEach(p=>{const pts=Number(p.gamePoints)||0;byPerfectPoints[pts]=(byPerfectPoints[pts]||0)+1});
-   Object.entries(byPerfectPoints).sort((a,b)=>Number(b[0])-Number(a[0])).forEach(([pts,count])=>cards.push('<div class="yesterday-score-stat"><span>توقعوا كل المباريات صح</span><strong>'+count+' مشارك</strong><small>'+pts+' نقطة لكل مشارك · '+(Number(pts)*count)+' نقطة إجمالي</small></div>'));
-  }
-  Object.entries(pointGroups).sort((a,b)=>Number(b[0])-Number(a[0])).forEach(([pts,count])=>cards.push('<div class="yesterday-score-stat"><span>حصلوا على '+pts+' نقطة في توقعات المباريات</span><strong>'+count+' مشارك</strong><small>إجمالي '+(Number(pts)*count)+' نقطة</small></div>'));
-  const totalGamePoints=people.reduce((sum,p)=>sum+(Number(p.gamePoints)||0),0);
-  cards.push('<div class="yesterday-score-stat"><span>إجمالي نقاط توقعات المباريات الموزعة</span><strong>'+totalGamePoints+' نقطة</strong><small>لا تشمل نقاط نجم اليوم</small></div>');
+  const cards=Object.entries(pointGroups).sort((a,b)=>Number(b[0])-Number(a[0])).map(([pts,count])=>'<div class="yesterday-score-stat"><span>حصلوا على '+pts+' نقطة</span><strong>'+count+' مشترك</strong></div>');
   summary.innerHTML=cards.join('')||'<div class="empty">لم يتم توزيع نقاط توقعات المباريات اليوم.</div>';
  }
  const renderYesterdayPerson=p=>{
