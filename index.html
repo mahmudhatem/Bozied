@@ -167,13 +167,13 @@ async function loadData(){
  if(cErr){$('games').innerHTML='<div class="empty">Could not load contest: '+esc(cErr.message)+'</div>';return}
  activeContest=contests?.[0]||null;
  if(!activeContest){$('games').innerHTML='<div class="empty">The BOZIED contest is being prepared. The administrator has not opened a monthly contest yet.</div>';return}
- // NBA game_date follows the league schedule date, which can differ from Cairo's calendar date after midnight.
- // Find the next scheduled game, then load its entire slate so the first game remains visible but locked.
- const nowIso=new Date().toISOString();
- const {data:nextGames,error:nextError}=await sb.from('games').select('game_date').eq('contest_id',activeContest.id).eq('status','scheduled').gt('starts_at',nowIso).order('starts_at',{ascending:true}).limit(1);
- if(nextError){$('games').innerHTML='<div class="empty">Could not find upcoming games: '+esc(nextError.message)+'</div>';return}
- if(!nextGames?.length){games=[];activeDate=null;renderGames();$('gamesNote').textContent='No upcoming games are available for predictions right now.';return}
- activeDate=nextGames[0].game_date;
+ // Keep the current official NBA slate active until every game in it is final.
+ // Only after that may the next published game_date become available for predictions.
+ const {data:slateStatus,error:slateError}=await sb.from('games').select('game_date,status,starts_at').eq('contest_id',activeContest.id).order('game_date',{ascending:true}).order('starts_at',{ascending:true});
+ if(slateError){$('games').innerHTML='<div class="empty">Could not check the current NBA slate: '+esc(slateError.message)+'</div>';return}
+ const slateDates=[...new Set((slateStatus||[]).map(g=>g.game_date).filter(Boolean))];
+ activeDate=slateDates.find(date=>(slateStatus||[]).some(g=>g.game_date===date&&!['final','cancelled','canceled'].includes(String(g.status||'').toLowerCase())))||null;
+ if(!activeDate){games=[];renderGames();$('gamesNote').textContent='No open NBA slate is available yet. The next slate will appear after all games in the current day are final.';return}
  const {data:rows,error}=await sb.from('games').select('*').eq('contest_id',activeContest.id).eq('game_date',activeDate).order('starts_at');
  if(error){$('games').innerHTML='<div class="empty">Could not load games: '+esc(error.message)+'</div>';return}
  games=rows||[];renderGames();
