@@ -88,7 +88,7 @@
 <script>const SUPABASE_URL="https://wbpthuxvpzxlojzlzvoa.supabase.co";
 const SUPABASE_KEY="sb_publishable_Qn5cSwyWL0E99-VXH4HYug_8hBDHjXo";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let picks={}, games=[], activeContest=null, activeDate=null, currentUser=null, ar=false, chosenName='', hasSubmitted=false, countdownInterval=null;
+let picks={}, games=[], activeContest=null, activeDate=null, currentUser=null, ar=false, chosenName='', hasSubmitted=false, countdownInterval=null, editingParticipantName=false;
 const $=id=>document.getElementById(id);
 function say(msg, bad=false){
  let target=$('authMessage')||$('submitMessage')||$('nameMessage');
@@ -332,7 +332,7 @@ $('nameList').addEventListener('dragend',e=>{const b=e.target.closest('.name-chi
 $('nameDrop').addEventListener('dragover',e=>e.preventDefault());
 $('nameDrop').addEventListener('drop',e=>{e.preventDefault();selectName(e.dataTransfer.getData('text/plain'))});
 $('newName').addEventListener('input',()=>{if($('newName').value.trim()){chosenName='';$('selectedName').textContent='New name: '+$('newName').value.trim();document.querySelectorAll('.name-chip').forEach(x=>x.classList.remove('selected'))}});
-$('editName').onclick=()=>{ $('newName').value=chosenName; $('selectedName').textContent='Edit your display name'; $('namePicker').hidden=false; $('predictionPanel').hidden=true; $('warning').hidden=true; $('confirmName').textContent='Save name change / حفظ الاسم'; $('nameMessage').textContent='Your saved predictions will stay linked to your account.'; };
+$('editName').onclick=()=>{ editingParticipantName=true; $('newName').value=chosenName; $('selectedName').textContent='Edit your display name'; $('namePicker').hidden=false; $('predictionPanel').hidden=true; $('warning').hidden=true; $('confirmName').textContent='Save name change / حفظ الاسم'; $('nameMessage').textContent='Your saved predictions will stay linked to your account.'; };
 $('confirmName').onclick=async()=>{
  const name=$('newName').value.trim()||chosenName;
  if(!name){$('nameMessage').textContent='Please enter your name first.';$('nameMessage').style.color='#ff8992';return}
@@ -349,7 +349,9 @@ $('confirmName').onclick=async()=>{
   $('emailVerifiedStatus').textContent=currentUser?.email_confirmed_at?'✓ Email verified':'Email not linked yet — you can add it later.';
   $('namePicker').hidden=true;$('predictionPanel').hidden=false;$('warning').hidden=true;
   $('nameMessage').textContent='';btn.disabled=false;btn.textContent='Continue with your name / كمل باسمك';
+  const wasNameEdit=editingParticipantName;editingParticipantName=false;
   await loadData();await loadLeaderboard();
+  if(wasNameEdit){$('predictionSaveStatus').textContent='✓ Name change saved. You can now choose or update your Top Scorer and submit your predictions.';$('predictionSaveStatus').style.color='#69e0ad';$('player').focus();}
  }catch(error){
   $('namePicker').hidden=false;$('predictionPanel').hidden=true;$('warning').hidden=false;
   $('nameMessage').textContent='Name could not be saved: '+(error.message||'Unknown error');
