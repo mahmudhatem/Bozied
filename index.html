@@ -209,7 +209,8 @@ async function refreshAuth(){
  const forceZeiadReselect=currentUser?.id==='b814d02d-362c-4ef7-9cd0-cc79404b2a35' && localStorage.getItem('bozeid-zeiad-reselect-done')!=='yes';
  if(forceZeiadReselect)localStorage.removeItem('bozeid-selected-name');
  const activeSavedName=forceZeiadReselect?'':localStorage.getItem('bozeid-selected-name');
- const hasChosenName=!!(activeSavedName&&activeSavedName.trim());
+ const hasChosenName=!!(user&&!user.is_anonymous&&user.email_confirmed_at&&activeSavedName&&activeSavedName.trim());
+ if(!hasChosenName&&user?.is_anonymous)localStorage.removeItem('bozeid-selected-name');
  if(hasChosenName)chosenName=activeSavedName;
  $('namePicker').hidden=hasChosenName;
  $('predictionPanel').hidden=!hasChosenName;
@@ -378,7 +379,7 @@ $('confirmName').onclick=async()=>{
 };
 
 $('save').onclick=async()=>{
- if(!currentUser){say('Please sign in first.',true);return}
+ if(!currentUser||currentUser.is_anonymous||!currentUser.email_confirmed_at||!chosenName){say('Please enter your name and verify your email before submitting predictions.',true);$('namePicker').hidden=false;$('predictionPanel').hidden=true;$('warning').hidden=false;return}
  if(!activeContest||!games.length){say('No games are available for today yet.',true);return}
  const openGames=remainingGames();
  if(!openGames.length){say('All games have started. Predictions are closed for today.',true);return}
